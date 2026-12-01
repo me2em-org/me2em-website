@@ -254,12 +254,21 @@ export async function getLatestPosts(opts: {
   return latest.slice(0, opts.limit);
 }
 
-/** URL for a category archive page, locale-aware. */
+/**
+ * URL for a category archive page, locale-aware. `category` is the category
+ * slug (the `categories` entry's filename, validated kebab-case by
+ * `assertCategoriesMatch`), used verbatim — NOT run through the tag slugifier,
+ * so the link target matches the route param emitted by
+ * `blog/category/[category]/index.astro` exactly. (Previously this called
+ * `tagToSlug(category)`, which was a no-op for already-slugified names but
+ * would silently diverge from the route if a category filename were not
+ * pre-slugified.)
+ */
 export function getCategoryUrl(
   category: string,
   locale: string = defaultLocale
 ): string {
-  return localizedPath(`/blog/category/${tagToSlug(category)}`, locale);
+  return localizedPath(`/blog/category/${category}`, locale);
 }
 
 /** URL for a category archive page number, locale-aware. */
@@ -270,7 +279,7 @@ export function getCategoryPageUrl(
 ): string {
   return page <= 1
     ? getCategoryUrl(category, locale)
-    : localizedPath(`/blog/category/${tagToSlug(category)}/page/${page}`, locale);
+    : localizedPath(`/blog/category/${category}/page/${page}`, locale);
 }
 
 /** Total number of category archive pages for a locale × category. */

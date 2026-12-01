@@ -171,15 +171,29 @@ export async function assertCategoriesMatch(): Promise<void> {
     getCollection('categories'),
   ]);
 
-  // Known "<locale>/<slug>" pairs from category metadata files. The categories
-  // collection id is "{locale}/{slug}.json" (or "{locale}/{slug}"); normalize.
+  // Known "<locale>/<slug>" pairs from category metadata files, plus a
+  // kebab-case check on each slug. The categories collection id is
+  // "{locale}/{slug}.json" (or "{locale}/{slug}"); the slug is derived from
+  // the filename and used verbatim in URLs (see getCategoryUrl), so a
+  // non-kebab filename would make the route param and the link diverge.
+  const slugRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   const known = new Set<string>();
+  const errors: string[] = [];
   for (const entry of categories) {
     const raw = entry.id.replace(/\.json$/, '');
-    if (raw.includes('/')) known.add(raw);
+    const slash = raw.indexOf('/');
+    const loc = slash >= 0 ? raw.slice(0, slash) : '';
+    const slug = slash >= 0 ? raw.slice(slash + 1) : raw;
+    if (loc && slug) known.add(`${loc}/${slug}`);
+    if (!slugRe.test(slug)) {
+      errors.push(
+        `Category metadata file "${entry.id}" has a non-kebab slug "${slug}" — ` +
+          `rename the file to lowercase kebab-case (e.g. "machine-learning.json") ` +
+          `so the route param and the getCategoryUrl link agree.`
+      );
+    }
   }
 
-  const errors: string[] = [];
   for (const post of posts) {
     const key = `${post.data.locale}/${post.data.category}`;
     if (!known.has(key)) {
