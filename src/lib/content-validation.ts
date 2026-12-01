@@ -8,12 +8,12 @@
  * Catching it at build time turns a silent content bug into a loud, actionable
  * error.
  *
- * Phase 1 (categories): validate that blog post directories match their
- * corresponding category metadata files, and that all entry ids conform to
- * the expected `"{lang}/{category}/{slug}"` format.
+ * Phase 1 (categories): validate that every blog post's frontmatter `category`
+ * references an existing entry in the `categories` collection for its locale,
+ * and that all blog entry ids conform to the flat `"{locale}/{slug}"` format.
  */
 
-import { parsePostId } from './blog';
+import { getLocales } from '@/i18n';
 
 /** A single URL a piece of content will be published at, within a locale. */
 export interface SlugRecord {
@@ -40,16 +40,13 @@ interface ContentEntryLike {
 }
 
 /**
- * Strip locale + category prefix from a collection entry id to get its slug.
- * For migrated blog posts ("{lang}/{category}/{slug}") strips the first two
- * segments. For flat ids ("{lang}/{slug}") strips just the locale prefix.
+ * Strip the locale prefix from a collection entry id to get its slug.
+ * Entry ids are flat: "{locale}/{slug}" → "slug". Nested segments after the
+ * locale prefix are kept intact (e.g. "en/guides/deploy" → "guides/deploy").
+ * If the id has no matching locale prefix, it is returned unchanged.
  * Mirrors `getPostSlug` in `./blog`.
  */
 export function localeStrippedSlug(id: string, locale: string): string {
-  const parts = id.split('/');
-  if (parts.length >= 3) {
-    return parts.slice(2).join('/');
-  }
   const prefix = `${locale}/`;
   return id.startsWith(prefix) ? id.slice(prefix.length) : id;
 }
@@ -58,8 +55,8 @@ export function localeStrippedSlug(id: string, locale: string): string {
  * Build the list of published URLs from the blog and usecases collections.
  * Blog posts live under `/blog/<slug>`; usecases under `/usecases/<slug>`.
  *
- * After blog migration, post ids have the format `"{lang}/{category}/{slug}"`.
- * The slug used in URLs is the last segment only.
+ * Entry ids are flat "{locale}/{slug}"; the slug used in URLs is everything
+ * after the locale prefix.
  */
 export function collectSlugRecords(
   posts: ContentEntryLike[],
@@ -69,9 +66,7 @@ export function collectSlugRecords(
 
   for (const post of posts) {
     const { locale } = post.data;
-    // Derive the URL slug from the entry id. For migrated posts
-    // ("{lang}/{category}/{slug}") we skip the first two segments;
-    // for flat ids ("{lang}/{slug}") we strip just the locale prefix.
+    // Derive the URL slug from the entry id ("{locale}/{slug}" → "slug").
     const postSlug = localeStrippedSlug(post.id, locale);
     records.push({
       source: `blog: ${post.id}`,
@@ -160,67 +155,72 @@ export async function assertNoSlugCollisions(): Promise<void> {
 }
 
 /**
- * Phase 1: validate that every blog post's folder category matches the
- * corresponding category metadata file.
+ * Phase 1: validate that every blog post's frontmatter `category` references an
+ * existing entry in the `categories` collection for the post's locale.
  *
- * A post at `blog/en/security/hardening` should have a matching
- * `categories/en/security.json`. Missing metadata files are warnings;
- * mismatched categories (if someone manually edits the folder) are errors.
+ * A post with `locale: en` and `category: security` requires a matching
+ * `src/content/categories/en/security.json`. A missing or mistyped category
+ * fails the build loudly instead of silently dropping the post from its
+ * category archive (and leaving a dangling nav reference). Reports every
+ * offender together so a bulk mistake lists all bad posts at once.
  */
 export async function assertCategoriesMatch(): Promise<void> {
   const { getCollection } = await import('astro:content');
-  const posts = await getCollection('blog');
+  const [posts, categories] = await Promise.all([
+    getCollection('blog'),
+    getCollection('categories'),
+  ]);
 
-  const warnings: string[] = [];
+  // Known "<locale>/<slug>" pairs from category metadata files. The categories
+  // collection id is "{locale}/{slug}.json" (or "{locale}/{slug}"); normalize.
+  const known = new Set<string>();
+  for (const entry of categories) {
+    const raw = entry.id.replace(/\.json$/, '');
+    if (raw.includes('/')) known.add(raw);
+  }
+
   const errors: string[] = [];
-
   for (const post of posts) {
-    const parsed = parsePostId(post.id);
-    if (!parsed) {
-      errors.push(`Post "${post.id}" has an invalid id format (expected "{lang}/{category}/{slug}")`);
-      continue;
+    const key = `${post.data.locale}/${post.data.category}`;
+    if (!known.has(key)) {
+      errors.push(
+        `Post "${post.id}" declares category "${post.data.category}" for locale "${post.data.locale}", ` +
+          `but no categories/${post.data.locale}/${post.data.category}.json exists. ` +
+          `Add the metadata file or fix the post's \`category\` frontmatter.`
+      );
     }
-    const { lang, category } = parsed;
-    const metaPath = `src/content/categories/${lang}/${category}.json`;
-
-    // We can't import JSON at build time reliably, so we just note the
-    // expected path. A missing file would cause the category collection to
-    // skip it, which is fine — categories with zero posts simply won't
-    // appear in navigation. We only error on structural problems.
-    void metaPath;
   }
 
   if (errors.length > 0) {
     throw new Error(
-      `Category validation errors:\n\n${errors.map((e) => `  - ${e}`).join('\n')}\n`
+      `Category validation errors (${errors.length}):\n\n${errors.map((e) => `  - ${e}`).join('\n')}\n`
     );
-  }
-
-  for (const w of warnings) {
-    // eslint-disable-next-line no-console
-    console.warn(`[content-validation] ${w}`);
   }
 }
 
 /**
- * Phase 1: validate that all blog post ids conform to the expected format.
+ * Phase 1: validate that all blog entry ids conform to the flat
+ * `"{locale}/{slug}"` format (a configured locale, exactly one slash, a
+ * non-empty slug). Collects every offender and reports them together rather
+ * than throwing on the first, so a bulk import mistake lists all bad ids at
+ * once.
  */
 export async function assertPostIdFormat(): Promise<void> {
   const { getCollection } = await import('astro:content');
   const posts = await getCollection('blog');
+  const locales = getLocales();
 
   const invalid: string[] = [];
-
   for (const post of posts) {
-    const parsed = parsePostId(post.id);
-    if (!parsed) {
+    const segs = post.id.split('/');
+    if (segs.length !== 2 || !locales.includes(segs[0]) || !segs[1]) {
       invalid.push(post.id);
     }
   }
 
   if (invalid.length > 0) {
     throw new Error(
-      `Invalid post id format (${invalid.length} post(s) not matching "{lang}/{category}/{slug}"):\n\n${invalid.map((id) => `  - ${id}`).join('\n')}\n`
+      `Invalid post id format (${invalid.length} post(s) not matching "{locale}/{slug}"):\n\n${invalid.map((id) => `  - ${id}`).join('\n')}\n`
     );
   }
 }

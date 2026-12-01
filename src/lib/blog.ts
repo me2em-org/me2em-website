@@ -1,11 +1,21 @@
 /**
- * Shared helpers for the blog listing pages (index, paginated, tag archives).
+ * Shared helpers for the blog listing pages (index, paginated, tag archives,
+ * category archives).
  *
- * Lives outside the page files so the index page, paginated pages, and tag
+ * Lives outside the page files so the index page, paginated pages, and tag/category
  * archive pages can share post fetching, page-size config, and tag-slug
  * conventions without drifting.
+ *
+ * Category binding is read from each post's frontmatter `category` field (a
+ * controlled slug validated against the `categories` collection). Post ids are
+ * flat: "{locale}/{slug}" — the category is NOT part of the id or the URL, so
+ * re-categorizing a post never changes its canonical URL.
+ *
+ * `astro:content` is imported lazily inside the async data helpers so the pure
+ * URL/slug helpers below stay importable in a plain Node test environment
+ * (vitest) without the Astro content runtime.
  */
-import { getCollection, type CollectionEntry } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
 import siteConfig from '@/config/site.config';
 import { defaultLocale, localizedPath, isEnabled, getLocales } from '@/i18n';
 import { tagToSlug, findTagBySlug } from '@/lib/tags';
@@ -18,50 +28,6 @@ interface CategoryMeta {
   order: number;
 }
 
-/** Parsed blog post ID: `"{lang}/{category}/{slug}"`. */
-export interface PostIdParts {
-  lang: string;
-  category: string;
-  slug: string;
-}
-
-/**
- * Parse a blog entry id into its components.
- * Expected format: `"{lang}/{category}/{slug}"`.
- */
-export function parsePostId(id: string): PostIdParts {
-  const segments = id.split('/');
-  if (segments.length < 3) {
-    throw new Error(
-      `Invalid blog post id "${id}": expected format "{lang}/{category}/{slug}", got ${segments.length} segment(s).`
-    );
-  }
-  return {
-    lang: segments[0],
-    category: segments[1],
-    slug: segments.slice(2).join('/'),
-  };
-}
-
-/**
- * Strip the locale prefix from a blog entry's id to get its URL slug
- * (e.g. "en/security/foo" → "foo").
- *
- * After migration, entry ids have the format `"{lang}/{category}/{slug}"`.
- * We strip the first two segments (locale + category) to get the single-segment
- * slug used in post URLs. For backwards compatibility (flat ids like "en/foo"),
- * we also strip just the locale prefix.
- */
-export function getPostSlug(postId: string, locale: string = defaultLocale): string {
-  // Try to strip locale + category: "{lang}/{category}/{slug}" → "{slug}"
-  const parts = postId.split('/');
-  if (parts.length >= 3) {
-    return parts.slice(2).join('/');
-  }
-  // Fallback: strip only the locale prefix (flat structure, backwards compat)
-  const localePrefix = new RegExp(`^(${[locale, ...getLocales()].join('|')})/`);
-  return postId.replace(localePrefix, '');
-}
 export const BLOG_POSTS_PER_PAGE = siteConfig.blog?.postsPerPage ?? 12;
 
 /**
@@ -74,6 +40,22 @@ export const BLOG_TAG_CLOUD_LIMIT = siteConfig.blog?.tagCloudLimit ?? 10;
 // set of slug rules. Imported above so this module can build tag URLs, and
 // re-exported here to keep existing import sites working.
 export { tagToSlug, findTagBySlug };
+
+/**
+ * Strip the locale prefix from a blog entry's id to get its URL slug.
+ * Post ids are flat: "{locale}/{slug}" → "slug". If the id has no recognizable
+ * locale prefix (e.g. a bare slug), it is returned unchanged.
+ */
+export function getPostSlug(postId: string, locale: string = defaultLocale): string {
+  const direct = `${locale}/`;
+  if (postId.startsWith(direct)) return postId.slice(direct.length);
+  // Defensive: strip any other configured locale prefix.
+  for (const l of getLocales()) {
+    const prefix = `${l}/`;
+    if (postId.startsWith(prefix)) return postId.slice(prefix.length);
+  }
+  return postId;
+}
 
 /**
  * URL path for an individual blog post, locale-aware. The default locale stays
@@ -128,36 +110,24 @@ export function getSecondaryLocales(): string[] {
 /**
  * Get all published posts for a locale, newest first. Drafts are filtered
  * out in production, kept visible in dev so authors can preview them.
- * Optional `category` filters to a single category.
+ * Optional `category` filters to a single category (matched against the
+ * post's frontmatter `category` slug).
  */
 export async function getPublishedPosts(
   locale: string = defaultLocale,
   category?: string,
 ): Promise<CollectionEntry<'blog'>[]> {
+  const { getCollection } = await import('astro:content');
   const all = await getCollection('blog', ({ data }) => {
     if (data.locale !== locale) return false;
     // Exclude drafts in production (keep them in dev for preview). Mirrors the
     // post-page filter in src/pages/blog/[...slug].astro and lib/rss.ts.
-    // NOTE: previously inverted (`data.draft !== true`) which excluded
-    // published posts in prod, leaving listings empty or draft-only.
     if (import.meta.env.PROD && data.draft) return false;
+    if (category && data.category !== category) return false;
     return true;
   });
 
-  // Filter by category if provided (matches on the category segment of entry.id)
-  let filtered = all;
-  if (category) {
-    filtered = all.filter((p) => {
-      try {
-        const parts = parsePostId(p.id);
-        return parts.category === category;
-      } catch {
-        return false;
-      }
-    });
-  }
-
-  return filtered.sort(
+  return all.sort(
     (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
   );
 }
@@ -220,19 +190,15 @@ export async function getPostsByCategory(opts: {
 export async function getCategories(locale: string = defaultLocale): Promise<
   Array<CategoryMeta & { slug: string; postCount: number }>
 > {
+  const { getCollection } = await import('astro:content');
   const categoryEntries = await getCollection('categories');
-
   const allPosts = await getPublishedPosts(locale);
 
-  // Count posts per category
+  // Count posts per category by their frontmatter `category` slug.
   const counts = new Map<string, number>();
   for (const post of allPosts) {
-    try {
-      const parts = parsePostId(post.id);
-      counts.set(parts.category, (counts.get(parts.category) ?? 0) + 1);
-    } catch {
-      // skip posts with invalid ids
-    }
+    const cat = post.data.category;
+    counts.set(cat, (counts.get(cat) ?? 0) + 1);
   }
 
   // Categories are stored as {locale}/{category}.json — extract locale from id

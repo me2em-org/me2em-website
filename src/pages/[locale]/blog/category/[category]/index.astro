@@ -26,10 +26,7 @@ export async function getStaticPaths() {
     const categories = await getCategories(locale);
 
     for (const cat of categories) {
-      const postsForCategory = posts.filter((p) => {
-        const parts = p.id.split('/');
-        return parts[1] === cat.slug;
-      });
+      const postsForCategory = posts.filter((p) => p.data.category === cat.slug);
 
       const totalPages = Math.max(1, Math.ceil(postsForCategory.length / 12));
       const visibleCategories = categories.slice(0, 6).map((c) => c.slug);
