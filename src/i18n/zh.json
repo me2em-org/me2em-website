@@ -73,6 +73,37 @@
       "heading": "准备开始了吗？",
       "description": "安装一个包，完成quick start，在几分钟内启动你的第一个场景。",
       "button": "开始使用"
+    },
+    "categories": {
+      "title": "主题",
+      "allPosts": "所有文章",
+      "postsCount": "{count} 篇文章",
+      "backToBlog": "返回博客",
+      "metaTitle": "博客 — {category}",
+      "metaDescription": "“{category}”类别的文章。",
+      "pageMetaTitle": "博客 — {category} — 第{page}页",
+      "pageMetaDescription": "第{page}页/共{total}页 — Me2eM博客的{category}文章。",
+      "pageBadge": "第{page}页/共{total}页",
+      "security": {
+        "title": "安全",
+        "description": "加固指南、漏洞研究和安全开发实践。"
+      },
+      "tutorials": {
+        "title": "教程",
+        "description": "在Me2eM上构建的分步指南。"
+      },
+      "architecture": {
+        "title": "架构",
+        "description": "设计决策、协议内部和系统级思考。"
+      },
+      "identity": {
+        "title": "身份",
+        "description": "种子派生身份、handles、凭证和访问控制。"
+      },
+      "product": {
+        "title": "产品",
+        "description": "产品理念、路线图更新和社区笔记。"
+      }
     }
   },
   "usecases": {

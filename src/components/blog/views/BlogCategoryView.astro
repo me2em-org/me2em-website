@@ -1,0 +1,146 @@
+---
+/**
+ * BlogCategoryView — a category archive page.
+ *
+ * Shared body for the default-locale route (`/blog/category/<category>`) and
+ * the locale-prefixed route (`/<locale>/blog/category/<category>`).
+ */
+import type { CollectionEntry } from 'astro:content';
+import PageLayout from '@/layouts/PageLayout.astro';
+import BlogCard from '@/components/blog/BlogCard.astro';
+import Badge from '@/components/ui/data-display/Badge/Badge.astro';
+import Icon from '@/components/ui/primitives/Icon/Icon.astro';
+import Pagination from '@/components/ui/data-display/Pagination/Pagination.astro';
+import { Hero } from '@/components/hero';
+import { t, defaultLocale } from '@/i18n';
+import { getCategoryUrl, getPostUrl } from '@/lib/blog';
+import { displayAuthorName } from '@/lib/authors';
+import { getBlogTagOgPath } from '@/lib/og/svg';
+import BlogCta from '@/components/blog/BlogCta.astro';
+
+interface CategoryMeta {
+  slug: string;
+  title: string;
+  description: string;
+  icon?: string;
+  order: number;
+  postCount: number;
+}
+
+interface Props {
+  locale?: string;
+  category: string;
+  posts: CollectionEntry<'blog'>[];
+  categories: Array<CategoryMeta>;
+  visibleCategories: string[];
+  page: number;
+  totalPages: number;
+}
+
+const {
+  locale = defaultLocale,
+  category,
+  posts,
+  categories,
+  totalPages,
+  page,
+} = Astro.props;
+
+const categoryMeta = categories.find((c) => c.slug === category);
+const categoryTitle = categoryMeta?.title ?? category;
+const categoryDescription = categoryMeta?.description ?? '';
+
+const authorNames = new Map<string, string>();
+const resolveAuthor = async (slug: string): Promise<string> => {
+  if (!authorNames.has(slug)) {
+    authorNames.set(slug, await displayAuthorName(slug));
+  }
+  return authorNames.get(slug)!;
+};
+---
+
+<PageLayout
+  title={page === 1
+    ? t('blog.categories.metaTitle', locale, { category: categoryTitle })
+    : t('blog.categories.pageMetaTitle', locale, { category: categoryTitle, page })
+  }
+  description={page === 1
+    ? categoryDescription || t('blog.categories.metaDescription', locale, { category: categoryTitle })
+    : t('blog.categories.pageMetaDescription', locale, { category: categoryTitle, page, total: totalPages })
+  }
+  image={getBlogTagOgPath(category)}
+  eagerReveal
+>
+  <Hero layout="centered" size="sm">
+    <Badge slot="badge" variant="brand" pill>
+      <Icon name="folder" size="sm" />
+      {categoryTitle}
+    </Badge>
+
+    <h1
+      slot="title"
+      class="!text-4xl sm:!text-5xl md:!text-6xl lg:!text-7xl break-words [overflow-wrap:anywhere]"
+    >{categoryTitle}</h1>
+
+    {categoryDescription && (
+      <p slot="description">{categoryDescription}</p>
+    )}
+  </Hero>
+
+  <section class="bg-background-secondary py-[var(--space-section-md)] border-t border-border">
+    <div class="mx-auto max-w-6xl px-6 flex flex-col gap-8">
+      <div class="flex flex-col items-center gap-4" data-reveal>
+        <a
+          href={getCategoryUrl(category, locale)}
+          class="group inline-flex items-center gap-2 rounded-lg border border-brand-500/40 bg-transparent px-4 py-2 text-sm font-medium text-brand-700 dark:text-brand-400 hover:border-brand-500/80 hover:bg-brand-500/10 transition-colors"
+        >
+          <Icon name="arrow-left" size="sm" />
+          {t('blog.categories.backToBlog', locale)}
+        </a>
+      </div>
+
+      {posts.length > 0 ? (
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {posts.map(async (post, index) => (
+            <BlogCard
+              title={post.data.title}
+              description={post.data.description}
+              href={getPostUrl(post.id, locale)}
+              publishedAt={post.data.publishedAt}
+              tags={post.data.tags}
+              author={await resolveAuthor(post.data.author)}
+              image={post.data.image}
+              svgSlug={post.data.svgSlug}
+              body={post.body}
+              revealDelay={index % 3}
+              eager={index === 0}
+            />
+          ))}
+        </div>
+      ) : (
+        <div class="py-16 text-center">
+          <div class="bg-background mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
+            <Icon name="folder-open" size="lg" class="text-foreground-muted" />
+          </div>
+          <p class="text-foreground-muted text-lg">
+            {t('blog.tagEmpty', locale)}
+          </p>
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          baseUrl={getCategoryUrl(category, locale).replace(/\/page\/\d+$/, '')}
+          class="mt-8"
+        />
+      )}
+    </div>
+  </section>
+
+  <BlogCta
+    locale={locale}
+    sectionClass="relative z-10 py-[var(--space-section-md)] bg-background"
+  />
+</PageLayout>

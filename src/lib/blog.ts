@@ -10,7 +10,58 @@ import siteConfig from '@/config/site.config';
 import { defaultLocale, localizedPath, isEnabled, getLocales } from '@/i18n';
 import { tagToSlug, findTagBySlug } from '@/lib/tags';
 
-/** Number of regular (non-featured) posts shown per blog index page. */
+/** Minimal shape shared by category metadata entries. */
+interface CategoryMeta {
+  title: string;
+  description: string;
+  icon?: string;
+  order: number;
+}
+
+/** Parsed blog post ID: `"{lang}/{category}/{slug}"`. */
+export interface PostIdParts {
+  lang: string;
+  category: string;
+  slug: string;
+}
+
+/**
+ * Parse a blog entry id into its components.
+ * Expected format: `"{lang}/{category}/{slug}"`.
+ */
+export function parsePostId(id: string): PostIdParts {
+  const segments = id.split('/');
+  if (segments.length < 3) {
+    throw new Error(
+      `Invalid blog post id "${id}": expected format "{lang}/{category}/{slug}", got ${segments.length} segment(s).`
+    );
+  }
+  return {
+    lang: segments[0],
+    category: segments[1],
+    slug: segments.slice(2).join('/'),
+  };
+}
+
+/**
+ * Strip the locale prefix from a blog entry's id to get its URL slug
+ * (e.g. "en/security/foo" → "foo").
+ *
+ * After migration, entry ids have the format `"{lang}/{category}/{slug}"`.
+ * We strip the first two segments (locale + category) to get the single-segment
+ * slug used in post URLs. For backwards compatibility (flat ids like "en/foo"),
+ * we also strip just the locale prefix.
+ */
+export function getPostSlug(postId: string, locale: string = defaultLocale): string {
+  // Try to strip locale + category: "{lang}/{category}/{slug}" → "{slug}"
+  const parts = postId.split('/');
+  if (parts.length >= 3) {
+    return parts.slice(2).join('/');
+  }
+  // Fallback: strip only the locale prefix (flat structure, backwards compat)
+  const localePrefix = new RegExp(`^(${[locale, ...getLocales()].join('|')})/`);
+  return postId.replace(localePrefix, '');
+}
 export const BLOG_POSTS_PER_PAGE = siteConfig.blog?.postsPerPage ?? 12;
 
 /**
@@ -23,19 +74,6 @@ export const BLOG_TAG_CLOUD_LIMIT = siteConfig.blog?.tagCloudLimit ?? 10;
 // set of slug rules. Imported above so this module can build tag URLs, and
 // re-exported here to keep existing import sites working.
 export { tagToSlug, findTagBySlug };
-
-/**
- * Strip the locale prefix from a blog entry's id to get its URL slug
- * (e.g. "en/welcome" → "welcome").
- */
-export function getPostSlug(postId: string, locale: string = defaultLocale): string {
-  // Strip the leading locale-folder segment, leaving a single-segment slug. The
-  // prefix is normally `locale`, but we also strip any other configured locale,
-  // so a folder/locale mismatch still yields a clean slug rather than one
-  // containing a slash (which would break single-segment `[slug]` routes).
-  const localePrefix = new RegExp(`^(${[locale, ...getLocales()].join('|')})/`);
-  return postId.replace(localePrefix, '');
-}
 
 /**
  * URL path for an individual blog post, locale-aware. The default locale stays
@@ -90,14 +128,34 @@ export function getSecondaryLocales(): string[] {
 /**
  * Get all published posts for a locale, newest first. Drafts are filtered
  * out in production, kept visible in dev so authors can preview them.
+ * Optional `category` filters to a single category.
  */
 export async function getPublishedPosts(
   locale: string = defaultLocale,
+  category?: string,
 ): Promise<CollectionEntry<'blog'>[]> {
   const all = await getCollection('blog', ({ data }) => {
-    return data.locale === locale && (import.meta.env.PROD ? data.draft !== true : true);
+    if (data.locale !== locale) return false;
+    if (import.meta.env.PROD && data.draft !== true) return false;
+    return true;
   });
-  return all.sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
+
+  // Filter by category if provided (matches on the category segment of entry.id)
+  let filtered = all;
+  if (category) {
+    filtered = all.filter((p) => {
+      try {
+        const parts = parsePostId(p.id);
+        return parts.category === category;
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  return filtered.sort(
+    (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+  );
 }
 
 /**
@@ -141,4 +199,115 @@ export function collectTopTags(
   return collectTagsWithCounts(posts)
     .slice(0, limit)
     .map((t) => t.tag);
+}
+
+/** All published posts in a specific category for a locale. */
+export async function getPostsByCategory(opts: {
+  lang: string;
+  category: string;
+}): Promise<CollectionEntry<'blog'>[]> {
+  return getPublishedPosts(opts.lang, opts.category);
+}
+
+/**
+ * Get category metadata for a locale, sorted by `order` → post count desc → alpha.
+ * Only categories that have at least one published post are included.
+ */
+export async function getCategories(locale: string = defaultLocale): Promise<
+  Array<CategoryMeta & { slug: string; postCount: number }>
+> {
+  const categoryEntries = await getCollection('categories');
+
+  const allPosts = await getPublishedPosts(locale);
+
+  // Count posts per category
+  const counts = new Map<string, number>();
+  for (const post of allPosts) {
+    try {
+      const parts = parsePostId(post.id);
+      counts.set(parts.category, (counts.get(parts.category) ?? 0) + 1);
+    } catch {
+      // skip posts with invalid ids
+    }
+  }
+
+  // Categories are stored as {locale}/{category}.json — extract locale from id
+  return categoryEntries
+    .filter((entry) => entry.id.startsWith(`${locale}/`))
+    .map((entry) => {
+      const slug = entry.id.replace(/^.*?\//, '').replace(/\.json$/, '');
+      return {
+        slug,
+        title: entry.data.title,
+        description: entry.data.description,
+        icon: entry.data.icon,
+        order: entry.data.order,
+        postCount: counts.get(slug) ?? 0,
+      };
+    })
+    .filter((c) => c.postCount > 0)
+    .sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order;
+      if (b.postCount !== a.postCount) return b.postCount - a.postCount;
+      return a.slug.localeCompare(b.slug);
+    });
+}
+
+/** Return secondary category slugs for a locale (top categories for the nav). */
+export function getSecondaryCategories(_locale: string): string[] {
+  return [];
+}
+
+/** Featured posts for a locale, newest first. */
+export async function getFeaturedPosts(opts: {
+  lang: string;
+  limit?: number;
+}): Promise<CollectionEntry<'blog'>[]> {
+  const posts = await getPublishedPosts(opts.lang);
+  const featured = posts.filter((p) => p.data.featured);
+  const limit = opts.limit ?? 3;
+  return featured.slice(0, limit);
+}
+
+/**
+ * Latest posts for a locale, excluding given entry ids.
+ * Newest first, limited to `limit`.
+ */
+export async function getLatestPosts(opts: {
+  lang: string;
+  limit: number;
+  excludeIds?: string[];
+}): Promise<CollectionEntry<'blog'>[]> {
+  const posts = await getPublishedPosts(opts.lang);
+  const exclude = new Set(opts.excludeIds ?? []);
+  const latest = posts.filter((p) => !exclude.has(p.id));
+  return latest.slice(0, opts.limit);
+}
+
+/** URL for a category archive page, locale-aware. */
+export function getCategoryUrl(
+  category: string,
+  locale: string = defaultLocale
+): string {
+  return localizedPath(`/blog/category/${tagToSlug(category)}`, locale);
+}
+
+/** URL for a category archive page number, locale-aware. */
+export function getCategoryPageUrl(
+  category: string,
+  page: number,
+  locale: string = defaultLocale
+): string {
+  return page <= 1
+    ? getCategoryUrl(category, locale)
+    : localizedPath(`/blog/category/${tagToSlug(category)}/page/${page}`, locale);
+}
+
+/** Total number of category archive pages for a locale × category. */
+export async function getCategoryPageCount(
+  locale: string,
+  category: string
+): Promise<number> {
+  const posts = await getPublishedPosts(locale, category);
+  return Math.max(1, Math.ceil(posts.length / BLOG_POSTS_PER_PAGE));
 }

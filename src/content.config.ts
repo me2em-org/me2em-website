@@ -158,9 +158,22 @@ const stack = defineCollection({
   }),
 });
 
+// Blog category metadata — one JSON file per category per locale.
+// The slug is derived from the filename (e.g. `security.json` → `security`).
+const categories = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/categories' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    icon: z.string().optional(),
+    order: z.number().default(99),
+  }),
+});
+
 export const collections = {
   blog,
   authors,
   stack,
   usecases,
+  categories,
 };

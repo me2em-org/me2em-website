@@ -1,0 +1,5 @@
+{
+  "title": "Security",
+  "description": "End-to-end encryption, cryptographic primitives, password security, and zero-knowledge architecture.",
+  "order": 1
+}
