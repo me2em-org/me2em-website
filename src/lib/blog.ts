@@ -136,7 +136,11 @@ export async function getPublishedPosts(
 ): Promise<CollectionEntry<'blog'>[]> {
   const all = await getCollection('blog', ({ data }) => {
     if (data.locale !== locale) return false;
-    if (import.meta.env.PROD && data.draft !== true) return false;
+    // Exclude drafts in production (keep them in dev for preview). Mirrors the
+    // post-page filter in src/pages/blog/[...slug].astro and lib/rss.ts.
+    // NOTE: previously inverted (`data.draft !== true`) which excluded
+    // published posts in prod, leaving listings empty or draft-only.
+    if (import.meta.env.PROD && data.draft) return false;
     return true;
   });
 
