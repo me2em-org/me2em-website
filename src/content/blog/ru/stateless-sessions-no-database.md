@@ -3,7 +3,7 @@ title: "Stateless-сессии: авторизация без базы данн�
 description: "Как подписанный токен заменяет серверную сессию: что внутри, что проверяет верификатор, чем stateless отличается от JWT — и почему ротация jti делает отзыв точечным."
 publishedAt: 2026-09-24
 author: "Me2eM Organization"
-tags: ["sessions", "architecture", "security"]
+tags: ["sessions", "security"]
 featured: true
 category: architecture
 locale: ru

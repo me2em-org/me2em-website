@@ -3,7 +3,7 @@ title: "Why Seed-Phrase UX Is So Paranoid: Anatomy of @me2em/react"
 description: "Seed-UX as an engineering problem: show-once display, order-verification, checksum import, passphrase warnings — each component in the package answers for a specific catastrophe. Plus sessions with auto-renewal and encrypted context cache."
 publishedAt: 2026-10-07
 author: "Me2eM Organization"
-tags: ["react", "security", "identity"]
+tags: ["react", "security"]
 featured: false
 category: identity
 locale: en

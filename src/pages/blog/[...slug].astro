@@ -1,7 +1,7 @@
 ---
 import BlogLayout from '@/layouts/BlogLayout.astro';
 import { getCollection, render } from 'astro:content';
-import { assertNoSlugCollisions, assertPostIdFormat, assertCategoriesMatch } from '@/lib/content-validation';
+import { assertNoSlugCollisions, assertPostIdFormat, assertCategoriesMatch, assertTagsCategorySeparation } from '@/lib/content-validation';
 import { assertValidPostUids } from '@/lib/post-links';
 import { getPostSlug } from '@/lib/blog';
 import { defaultLocale } from '@/i18n';
@@ -11,6 +11,7 @@ export async function getStaticPaths() {
   await assertNoSlugCollisions();
   await assertPostIdFormat();
   await assertCategoriesMatch();
+  await assertTagsCategorySeparation();
   await assertValidPostUids();
 
   const posts = await getCollection('blog', ({ data }) => {

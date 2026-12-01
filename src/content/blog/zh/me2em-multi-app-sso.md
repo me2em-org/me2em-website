@@ -3,7 +3,7 @@ title: "无用户数据库的 SSO：种子短语作为平台账户"
 description: "Me2eM 上的多应用 SSO 模式：一个实例、多个应用、零用户表。每应用角色、用证明链替代 IdP、HttpOnly 会话、无数据库封禁——根植于身份。"
 publishedAt: 2026-10-08
 author: "Me2eM Organization"
-tags: ["identity", "sessions", "architecture"]
+tags: ["identity", "sessions"]
 featured: false
 category: architecture
 locale: zh

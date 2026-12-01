@@ -3,7 +3,7 @@ title: "后记：@me2em/core 的演进——从身份库到带证明的协议"
 description: "对七个设计决策的诚实剖析：确定性代替存储、无状态会话、两种验证模式、证明代替角色、名称规范、缓存新鲜盐值和禁止 zero-fallback——附带替代方案和我们希望不同做法的地方。"
 publishedAt: 2026-10-03
 author: "Me2eM Organization"
-tags: ["architecture", "cryptography", "security"]
+tags: ["cryptography", "security"]
 featured: false
 category: architecture
 locale: zh

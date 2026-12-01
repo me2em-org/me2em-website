@@ -3,7 +3,7 @@ title: "SSO Without a User Database: Seed Phrase as Platform Account"
 description: "Multi-App SSO pattern on Me2eM: one instance, many applications, zero user tables. Per-app personas, attestation chains instead of IdP, HttpOnly sessions and ban without a database — rooted in identity."
 publishedAt: 2026-10-08
 author: "Me2eM Organization"
-tags: ["identity", "sessions", "architecture"]
+tags: ["identity", "sessions"]
 featured: false
 category: architecture
 locale: en

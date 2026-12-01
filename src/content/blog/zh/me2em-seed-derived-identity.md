@@ -3,7 +3,7 @@ title: "Me2eM：从种子短语到身份——确定性派生如何工作"
 description: "完整解析确定性密钥树：12 个词如何变成身份层级——Identity、Handle、SubHandle——以及为什么同一个 seed 总是给出相同的密钥。"
 publishedAt: 2026-09-22
 author: "Me2eM Organization"
-tags: ["identity", "cryptography", "architecture"]
+tags: ["cryptography", "architecture"]
 featured: true
 category: identity
 locale: zh

@@ -3,7 +3,7 @@ title: "E2EE Without Storing Private Keys: Seed-Phrase-Based Identity Architectu
 description: "A complete engineering guide to an architecture where the private key is never stored: a deterministic key tree, non-extractable CryptoKey, canonical X3DH."
 publishedAt: 2026-09-20
 author: "Me2eM Organization"
-tags: ["e2ee", "webcrypto", "security", "architecture"]
+tags: ["e2ee", "webcrypto", "architecture"]
 featured: false
 category: security
 locale: en

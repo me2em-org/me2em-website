@@ -3,7 +3,7 @@ title: "Why We Don't Store Your Seed — And Why It's a Feature, Not a Shortcomi
 description: "The seed phrase is the sole carrier of your identity. We don't store it. Why this is a deliberate decision, the price you pay for it, and why that price is more honest than the alternative."
 publishedAt: 2026-09-28
 author: "Me2eM Organization"
-tags: ["security", "identity", "architecture"]
+tags: ["identity", "architecture"]
 featured: false
 category: security
 locale: en

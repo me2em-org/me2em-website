@@ -3,7 +3,7 @@ title: "密码学 monorepo 的 DevSecOps：GitHub Actions 上的三个保护回�
 description: "如何为 pnpm 上的 TypeScript monorepo 构建免费的 security 流水线：secret scanning、dependency audit、CodeQL SAST——以及我们在通往它的路上解决的四个问题。"
 publishedAt: 2026-09-21
 author: "Me2eM Organization"
-tags: ["devsecops", "security", "cryptography"]
+tags: ["devsecops", "cryptography"]
 featured: false
 category: security
 locale: zh

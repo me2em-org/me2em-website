@@ -238,3 +238,33 @@ export async function assertPostIdFormat(): Promise<void> {
     );
   }
 }
+
+/**
+ * Phase 1: enforce separation between a post's `category` and its `tags`.
+ *
+ * A post's category is its primary topic (controlled vocabulary, one per post);
+ * tags are secondary, cross-cutting descriptors. Listing the category again as
+ * a tag duplicates the post across /blog/category/<x> and /blog/tag/<x> under
+ * the same word, which is confusing for readers and SEO. Fails the build with
+ * every offender listed.
+ */
+export async function assertTagsCategorySeparation(): Promise<void> {
+  const { getCollection } = await import('astro:content');
+  const posts = await getCollection('blog');
+
+  const errors: string[] = [];
+  for (const post of posts) {
+    if (post.data.tags.includes(post.data.category)) {
+      errors.push(
+        `Post "${post.id}" lists its own category "${post.data.category}" as a tag. ` +
+          `Remove "${post.data.category}" from \`tags\` — the category already classifies it.`
+      );
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(
+      `Tag/category overlap (${errors.length}):\n\n${errors.map((e) => `  - ${e}`).join('\n')}\n`
+    );
+  }
+}

@@ -3,7 +3,7 @@ title: "Анонимный E2EE-мессенджер на Me2eM: от seed-фр�
 description: "Концепция мессенджера с нулевым доверием к серверу: идентичность без регистрации, stateless-верификация сессий, X3DH-чаты, epoch-ротация групповых ключей и честная цена приватности."
 publishedAt: 2026-09-23
 author: "Me2eM Organization"
-tags: ["e2ee", "security", "architecture"]
+tags: ["e2ee", "architecture"]
 featured: false
 category: security
 locale: ru

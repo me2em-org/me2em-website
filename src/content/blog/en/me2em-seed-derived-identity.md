@@ -3,7 +3,7 @@ title: "Me2eM: Identity from a Seed Phrase — How Deterministic Derivation Work
 description: "A complete breakdown of the deterministic key tree: how 12 words become a hierarchy of identities — Identity, Handle, SubHandle — and why the same seed always yields the same keys."
 publishedAt: 2026-09-22
 author: "Me2eM Organization"
-tags: ["identity", "cryptography", "architecture"]
+tags: ["cryptography", "architecture"]
 featured: true
 category: identity
 locale: en

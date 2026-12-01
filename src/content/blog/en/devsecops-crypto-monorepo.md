@@ -3,7 +3,7 @@ title: "DevSecOps for a Cryptographic Monorepo: Three Protection Circuits on Git
 description: "How to build a free security pipeline for a TypeScript monorepo on pnpm: secret scanning, dependency audit, CodeQL SAST — and four problems we solved on the way to it."
 publishedAt: 2026-09-21
 author: "Me2eM Organization"
-tags: ["devsecops", "security", "cryptography"]
+tags: ["devsecops", "cryptography"]
 featured: false
 category: security
 locale: en

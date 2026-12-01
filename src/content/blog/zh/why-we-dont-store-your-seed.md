@@ -3,7 +3,7 @@ title: "为什么我们不存储你的种子短语——这是特性而非缺陷
 description: "种子短语是你身份的唯一载体。我们不存储它。为什么这是深思熟虑的决定，你为此付出的代价，以及为什么这个代价比替代方案更诚实。"
 publishedAt: 2026-09-28
 author: "Me2eM Organization"
-tags: ["security", "identity", "architecture"]
+tags: ["identity", "architecture"]
 featured: false
 category: security
 locale: zh

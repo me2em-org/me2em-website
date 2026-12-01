@@ -3,7 +3,7 @@ title: "A Password Manager That Stores Nothing: Me2eM's Deterministic Cryptograp
 description: "From storage to computation: how a seed phrase replaces a password database. Service isolation at the key-tree level, contexts without a registry, rotation through naming — and the honest price of forgoing a vault."
 publishedAt: 2026-09-24
 author: "Me2eM Organization"
-tags: ["passwords", "security", "cryptography"]
+tags: ["passwords", "cryptography"]
 featured: false
 category: security
 locale: en

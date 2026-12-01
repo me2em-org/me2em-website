@@ -3,7 +3,7 @@ title: "E2EE без хранения приватных ключей: архит
 description: "Полное инженерное руководство архитектуры, в которой приватный ключ никогда не сохраняется: детерминированное дерево ключей, non-extractable CryptoKey, канонический X3DH."
 publishedAt: 2026-09-20
 author: "Me2eM Organization"
-tags: ["e2ee", "webcrypto", "security", "architecture"]
+tags: ["e2ee", "webcrypto", "architecture"]
 featured: false
 category: security
 locale: ru

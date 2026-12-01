@@ -3,7 +3,7 @@ title: "Me2eM: идентичность из seed-фразы — как рабо
 description: "Полный разбор детерминированного дерева ключей: как 12 слов превращаются в иерархию идентичностей — Identity, Handle, SubHandle — и почему один и тот же seed всегда даёт одни и те же ключи."
 publishedAt: 2026-09-22
 author: "Me2eM Organization"
-tags: ["identity", "cryptography", "architecture"]
+tags: ["cryptography", "architecture"]
 featured: true
 category: identity
 locale: ru
