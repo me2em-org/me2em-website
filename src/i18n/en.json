@@ -419,7 +419,7 @@
       "process": {
         "badge": "How it works",
         "heading": "From seed to verified session — and settled payment",
-        "lead": "Five steps — the same in every scenario, from a messenger to a charging network to a paid API.",
+        "lead": "Six steps — the same in every scenario, from a messenger to a charging network to a paid API.",
         "steps": [
           {
             "title": "Write the seed",
@@ -440,6 +440,10 @@
           {
             "title": "Pay & settle",
             "description": "The same seed derives a deterministic Solana wallet. A 402 response carries the PaymentRequest; the client signs once, replays, and the facilitator settles on-chain. The buyer verifies with the seller's public root — no ledger."
+          },
+          {
+            "title": "Agree & co-sign",
+            "description": "Independent Identities have no parent above them — they agree instead. A pact appends co-signed events to an append-only journal; keys derive per pact, and different domains stay unlinkable by construction."
           }
         ]
       },
