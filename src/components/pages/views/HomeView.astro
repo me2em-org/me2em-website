@@ -110,12 +110,13 @@ const packagesSection = tData<{ badge: string; heading: string; lead: string; le
 // Card icons come from the dictionary (the same names in en/ru/zh); a card
 // that describes a package gets the package mark instead of the generic icon
 // and links to the package's section on /docs.
-const packageMarks: Record<string, string> = {
+const packageMarks: Record<string, 'core' | 'crypto' | 'react' | 'x402' | 'solana' | 'pact'> = {
   layout: 'core',
   code: 'crypto',
   atom: 'react',
   'credit-card': 'x402',
   wallet: 'solana',
+  'file-signature': 'pact',
 };
 const portfolio = tData<{ badge: string; heading: string; lead: string; viewAll: string }>('pages.home.portfolio', locale)!;
 const tutorials = tData<{

@@ -90,8 +90,11 @@ export const GET: APIRoute = async ({ site }) => {
     `- Payment layer: the same seed derives a deterministic Solana wallet; x402 v2`,
     `  carries signed payment artifacts over plain HTTP (402 → sign once → replay),`,
     `  the facilitator settles on-chain, and either party verifies chain-side.`,
-    `- Packages: @me2em/core, @me2em/crypto, @me2em/react, @me2em/x402, @me2em/solana`,
-    `  on npm — release candidates, moving toward a v1.0 API freeze.`,
+    `- Pacts (horizontal trust): @me2em/pact — signed agreements between independent`,
+    `  Identities without merging trust roots; an append-only, co-signed journal`,
+    `  (GENESIS → acts → DISSOLVE) with per-event quorums and per-pact derived keys.`,
+    `- Packages: @me2em/core, @me2em/crypto, @me2em/react, @me2em/x402, @me2em/solana,`,
+    `  @me2em/pact on npm — release candidates, moving toward a v1.0 API freeze.`,
     `- License: Apache-2.0, free and open source.`,
   );
 
