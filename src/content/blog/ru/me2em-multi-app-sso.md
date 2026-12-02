@@ -3,8 +3,9 @@ title: "SSO без базы пользователей: seed-фраза как �
 description: "Паттерн Multi-App SSO на Me2eM: один инстанс, много приложений, ноль пользовательских таблиц. Per-app персоны, аттестационные цепочки вместо IdP, HttpOnly-сессии и бан без базы данных — по корню идентичности."
 publishedAt: 2026-10-08
 author: "Me2eM Organization"
-tags: ["identity", "sessions", "architecture"]
+tags: ["identity", "sessions"]
 featured: false
+category: architecture
 locale: ru
 uid: "me2em-multi-app-sso"
 ---

@@ -5,6 +5,7 @@ publishedAt: 2026-09-25
 author: "Me2eM Organization"
 tags: ["revocation", "sessions", "security"]
 featured: false
+category: identity
 locale: ru
 uid: "revocation-checker-instant-revocation"
 ---

@@ -3,8 +3,9 @@ title: "Stateless 会话：无数据库的授权"
 description: "已签名令牌如何替代服务器会话：内部有什么、验证器检查什么、stateless 与 JWT 的区别——以及为什么 jti 旋转让撤销精确制导。"
 publishedAt: 2026-09-24
 author: "Me2eM Organization"
-tags: ["sessions", "architecture", "security"]
+tags: ["sessions", "security"]
 featured: true
+category: architecture
 locale: zh
 uid: "stateless-sessions-no-database"
 ---

@@ -1,16 +1,33 @@
 /**
- * Shared helpers for the blog listing pages (index, paginated, tag archives).
+ * Shared helpers for the blog listing pages (index, paginated, tag archives,
+ * category archives).
  *
- * Lives outside the page files so the index page, paginated pages, and tag
+ * Lives outside the page files so the index page, paginated pages, and tag/category
  * archive pages can share post fetching, page-size config, and tag-slug
  * conventions without drifting.
+ *
+ * Category binding is read from each post's frontmatter `category` field (a
+ * controlled slug validated against the `categories` collection). Post ids are
+ * flat: "{locale}/{slug}" — the category is NOT part of the id or the URL, so
+ * re-categorizing a post never changes its canonical URL.
+ *
+ * `astro:content` is imported lazily inside the async data helpers so the pure
+ * URL/slug helpers below stay importable in a plain Node test environment
+ * (vitest) without the Astro content runtime.
  */
-import { getCollection, type CollectionEntry } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
 import siteConfig from '@/config/site.config';
 import { defaultLocale, localizedPath, isEnabled, getLocales } from '@/i18n';
 import { tagToSlug, findTagBySlug } from '@/lib/tags';
 
-/** Number of regular (non-featured) posts shown per blog index page. */
+/** Minimal shape shared by category metadata entries. */
+interface CategoryMeta {
+  title: string;
+  description: string;
+  icon?: string;
+  order: number;
+}
+
 export const BLOG_POSTS_PER_PAGE = siteConfig.blog?.postsPerPage ?? 12;
 
 /**
@@ -25,16 +42,19 @@ export const BLOG_TAG_CLOUD_LIMIT = siteConfig.blog?.tagCloudLimit ?? 10;
 export { tagToSlug, findTagBySlug };
 
 /**
- * Strip the locale prefix from a blog entry's id to get its URL slug
- * (e.g. "en/welcome" → "welcome").
+ * Strip the locale prefix from a blog entry's id to get its URL slug.
+ * Post ids are flat: "{locale}/{slug}" → "slug". If the id has no recognizable
+ * locale prefix (e.g. a bare slug), it is returned unchanged.
  */
 export function getPostSlug(postId: string, locale: string = defaultLocale): string {
-  // Strip the leading locale-folder segment, leaving a single-segment slug. The
-  // prefix is normally `locale`, but we also strip any other configured locale,
-  // so a folder/locale mismatch still yields a clean slug rather than one
-  // containing a slash (which would break single-segment `[slug]` routes).
-  const localePrefix = new RegExp(`^(${[locale, ...getLocales()].join('|')})/`);
-  return postId.replace(localePrefix, '');
+  const direct = `${locale}/`;
+  if (postId.startsWith(direct)) return postId.slice(direct.length);
+  // Defensive: strip any other configured locale prefix.
+  for (const l of getLocales()) {
+    const prefix = `${l}/`;
+    if (postId.startsWith(prefix)) return postId.slice(prefix.length);
+  }
+  return postId;
 }
 
 /**
@@ -90,14 +110,26 @@ export function getSecondaryLocales(): string[] {
 /**
  * Get all published posts for a locale, newest first. Drafts are filtered
  * out in production, kept visible in dev so authors can preview them.
+ * Optional `category` filters to a single category (matched against the
+ * post's frontmatter `category` slug).
  */
 export async function getPublishedPosts(
   locale: string = defaultLocale,
+  category?: string,
 ): Promise<CollectionEntry<'blog'>[]> {
+  const { getCollection } = await import('astro:content');
   const all = await getCollection('blog', ({ data }) => {
-    return data.locale === locale && (import.meta.env.PROD ? data.draft !== true : true);
+    if (data.locale !== locale) return false;
+    // Exclude drafts in production (keep them in dev for preview). Mirrors the
+    // post-page filter in src/pages/blog/[...slug].astro and lib/rss.ts.
+    if (import.meta.env.PROD && data.draft) return false;
+    if (category && data.category !== category) return false;
+    return true;
   });
-  return all.sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
+
+  return all.sort(
+    (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf()
+  );
 }
 
 /**
@@ -141,4 +173,120 @@ export function collectTopTags(
   return collectTagsWithCounts(posts)
     .slice(0, limit)
     .map((t) => t.tag);
+}
+
+/** All published posts in a specific category for a locale. */
+export async function getPostsByCategory(opts: {
+  lang: string;
+  category: string;
+}): Promise<CollectionEntry<'blog'>[]> {
+  return getPublishedPosts(opts.lang, opts.category);
+}
+
+/**
+ * Get category metadata for a locale, sorted by `order` → post count desc → alpha.
+ * Only categories that have at least one published post are included.
+ */
+export async function getCategories(locale: string = defaultLocale): Promise<
+  Array<CategoryMeta & { slug: string; postCount: number }>
+> {
+  const { getCollection } = await import('astro:content');
+  const categoryEntries = await getCollection('categories');
+  const allPosts = await getPublishedPosts(locale);
+
+  // Count posts per category by their frontmatter `category` slug.
+  const counts = new Map<string, number>();
+  for (const post of allPosts) {
+    const cat = post.data.category;
+    counts.set(cat, (counts.get(cat) ?? 0) + 1);
+  }
+
+  // Categories are stored as {locale}/{category}.json — extract locale from id
+  return categoryEntries
+    .filter((entry) => entry.id.startsWith(`${locale}/`))
+    .map((entry) => {
+      const slug = entry.id.replace(/^.*?\//, '').replace(/\.json$/, '');
+      return {
+        slug,
+        title: entry.data.title,
+        description: entry.data.description,
+        icon: entry.data.icon,
+        order: entry.data.order,
+        postCount: counts.get(slug) ?? 0,
+      };
+    })
+    .filter((c) => c.postCount > 0)
+    .sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order;
+      if (b.postCount !== a.postCount) return b.postCount - a.postCount;
+      return a.slug.localeCompare(b.slug);
+    });
+}
+
+/** Return secondary category slugs for a locale (top categories for the nav). */
+export function getSecondaryCategories(_locale: string): string[] {
+  return [];
+}
+
+/** Featured posts for a locale, newest first. */
+export async function getFeaturedPosts(opts: {
+  lang: string;
+  limit?: number;
+}): Promise<CollectionEntry<'blog'>[]> {
+  const posts = await getPublishedPosts(opts.lang);
+  const featured = posts.filter((p) => p.data.featured);
+  const limit = opts.limit ?? 3;
+  return featured.slice(0, limit);
+}
+
+/**
+ * Latest posts for a locale, excluding given entry ids.
+ * Newest first, limited to `limit`.
+ */
+export async function getLatestPosts(opts: {
+  lang: string;
+  limit: number;
+  excludeIds?: string[];
+}): Promise<CollectionEntry<'blog'>[]> {
+  const posts = await getPublishedPosts(opts.lang);
+  const exclude = new Set(opts.excludeIds ?? []);
+  const latest = posts.filter((p) => !exclude.has(p.id));
+  return latest.slice(0, opts.limit);
+}
+
+/**
+ * URL for a category archive page, locale-aware. `category` is the category
+ * slug (the `categories` entry's filename, validated kebab-case by
+ * `assertCategoriesMatch`), used verbatim — NOT run through the tag slugifier,
+ * so the link target matches the route param emitted by
+ * `blog/category/[category]/index.astro` exactly. (Previously this called
+ * `tagToSlug(category)`, which was a no-op for already-slugified names but
+ * would silently diverge from the route if a category filename were not
+ * pre-slugified.)
+ */
+export function getCategoryUrl(
+  category: string,
+  locale: string = defaultLocale
+): string {
+  return localizedPath(`/blog/category/${category}`, locale);
+}
+
+/** URL for a category archive page number, locale-aware. */
+export function getCategoryPageUrl(
+  category: string,
+  page: number,
+  locale: string = defaultLocale
+): string {
+  return page <= 1
+    ? getCategoryUrl(category, locale)
+    : localizedPath(`/blog/category/${category}/page/${page}`, locale);
+}
+
+/** Total number of category archive pages for a locale × category. */
+export async function getCategoryPageCount(
+  locale: string,
+  category: string
+): Promise<number> {
+  const posts = await getPublishedPosts(locale, category);
+  return Math.max(1, Math.ceil(posts.length / BLOG_POSTS_PER_PAGE));
 }

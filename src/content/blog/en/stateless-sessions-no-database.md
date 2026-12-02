@@ -3,8 +3,9 @@ title: "Stateless Sessions: Authorization Without a Database"
 description: "How a signed token replaces a server session: what's inside, what the verifier checks, how stateless differs from JWT — and why jti rotation makes revocation pinpoint."
 publishedAt: 2026-09-24
 author: "Me2eM Organization"
-tags: ["sessions", "architecture", "security"]
+tags: ["sessions", "security"]
 featured: true
+category: architecture
 locale: en
 uid: "stateless-sessions-no-database"
 ---

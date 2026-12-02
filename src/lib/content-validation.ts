@@ -8,11 +8,12 @@
  * Catching it at build time turns a silent content bug into a loud, actionable
  * error.
  *
- * The pure helpers (`collectSlugRecords`, `findSlugCollisions`,
- * `formatSlugCollisions`) take plain data so they can be unit-tested without
- * the Astro content runtime. `assertNoSlugCollisions` is the build-time entry
- * point that loads the collections and throws.
+ * Phase 1 (categories): validate that every blog post's frontmatter `category`
+ * references an existing entry in the `categories` collection for its locale,
+ * and that all blog entry ids conform to the flat `"{locale}/{slug}"` format.
  */
+
+import { getLocales } from '@/i18n';
 
 /** A single URL a piece of content will be published at, within a locale. */
 export interface SlugRecord {
@@ -39,10 +40,11 @@ interface ContentEntryLike {
 }
 
 /**
- * Strip a leading `<locale>/` segment from a collection entry id to get its
- * slug. Mirrors `getPostSlug` in `./blog`, kept here free of the
- * `astro:content` runtime import so it stays unit-testable and can be reused
- * by other build-time helpers (e.g. canonical-id resolution).
+ * Strip the locale prefix from a collection entry id to get its slug.
+ * Entry ids are flat: "{locale}/{slug}" → "slug". Nested segments after the
+ * locale prefix are kept intact (e.g. "en/guides/deploy" → "guides/deploy").
+ * If the id has no matching locale prefix, it is returned unchanged.
+ * Mirrors `getPostSlug` in `./blog`.
  */
 export function localeStrippedSlug(id: string, locale: string): string {
   const prefix = `${locale}/`;
@@ -52,6 +54,9 @@ export function localeStrippedSlug(id: string, locale: string): string {
 /**
  * Build the list of published URLs from the blog and usecases collections.
  * Blog posts live under `/blog/<slug>`; usecases under `/usecases/<slug>`.
+ *
+ * Entry ids are flat "{locale}/{slug}"; the slug used in URLs is everything
+ * after the locale prefix.
  */
 export function collectSlugRecords(
   posts: ContentEntryLike[],
@@ -61,10 +66,12 @@ export function collectSlugRecords(
 
   for (const post of posts) {
     const { locale } = post.data;
+    // Derive the URL slug from the entry id ("{locale}/{slug}" → "slug").
+    const postSlug = localeStrippedSlug(post.id, locale);
     records.push({
       source: `blog: ${post.id}`,
       locale,
-      path: `/blog/${localeStrippedSlug(post.id, locale)}`,
+      path: `/blog/${postSlug}`,
     });
   }
 
@@ -144,5 +151,120 @@ export async function assertNoSlugCollisions(): Promise<void> {
 
   if (collisions.length > 0) {
     throw new Error(formatSlugCollisions(collisions));
+  }
+}
+
+/**
+ * Phase 1: validate that every blog post's frontmatter `category` references an
+ * existing entry in the `categories` collection for the post's locale.
+ *
+ * A post with `locale: en` and `category: security` requires a matching
+ * `src/content/categories/en/security.json`. A missing or mistyped category
+ * fails the build loudly instead of silently dropping the post from its
+ * category archive (and leaving a dangling nav reference). Reports every
+ * offender together so a bulk mistake lists all bad posts at once.
+ */
+export async function assertCategoriesMatch(): Promise<void> {
+  const { getCollection } = await import('astro:content');
+  const [posts, categories] = await Promise.all([
+    getCollection('blog'),
+    getCollection('categories'),
+  ]);
+
+  // Known "<locale>/<slug>" pairs from category metadata files, plus a
+  // kebab-case check on each slug. The categories collection id is
+  // "{locale}/{slug}.json" (or "{locale}/{slug}"); the slug is derived from
+  // the filename and used verbatim in URLs (see getCategoryUrl), so a
+  // non-kebab filename would make the route param and the link diverge.
+  const slugRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const known = new Set<string>();
+  const errors: string[] = [];
+  for (const entry of categories) {
+    const raw = entry.id.replace(/\.json$/, '');
+    const slash = raw.indexOf('/');
+    const loc = slash >= 0 ? raw.slice(0, slash) : '';
+    const slug = slash >= 0 ? raw.slice(slash + 1) : raw;
+    if (loc && slug) known.add(`${loc}/${slug}`);
+    if (!slugRe.test(slug)) {
+      errors.push(
+        `Category metadata file "${entry.id}" has a non-kebab slug "${slug}" — ` +
+          `rename the file to lowercase kebab-case (e.g. "machine-learning.json") ` +
+          `so the route param and the getCategoryUrl link agree.`
+      );
+    }
+  }
+
+  for (const post of posts) {
+    const key = `${post.data.locale}/${post.data.category}`;
+    if (!known.has(key)) {
+      errors.push(
+        `Post "${post.id}" declares category "${post.data.category}" for locale "${post.data.locale}", ` +
+          `but no categories/${post.data.locale}/${post.data.category}.json exists. ` +
+          `Add the metadata file or fix the post's \`category\` frontmatter.`
+      );
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(
+      `Category validation errors (${errors.length}):\n\n${errors.map((e) => `  - ${e}`).join('\n')}\n`
+    );
+  }
+}
+
+/**
+ * Phase 1: validate that all blog entry ids conform to the flat
+ * `"{locale}/{slug}"` format (a configured locale, exactly one slash, a
+ * non-empty slug). Collects every offender and reports them together rather
+ * than throwing on the first, so a bulk import mistake lists all bad ids at
+ * once.
+ */
+export async function assertPostIdFormat(): Promise<void> {
+  const { getCollection } = await import('astro:content');
+  const posts = await getCollection('blog');
+  const locales = getLocales();
+
+  const invalid: string[] = [];
+  for (const post of posts) {
+    const segs = post.id.split('/');
+    if (segs.length !== 2 || !locales.includes(segs[0]) || !segs[1]) {
+      invalid.push(post.id);
+    }
+  }
+
+  if (invalid.length > 0) {
+    throw new Error(
+      `Invalid post id format (${invalid.length} post(s) not matching "{locale}/{slug}"):\n\n${invalid.map((id) => `  - ${id}`).join('\n')}\n`
+    );
+  }
+}
+
+/**
+ * Phase 1: enforce separation between a post's `category` and its `tags`.
+ *
+ * A post's category is its primary topic (controlled vocabulary, one per post);
+ * tags are secondary, cross-cutting descriptors. Listing the category again as
+ * a tag duplicates the post across /blog/category/<x> and /blog/tag/<x> under
+ * the same word, which is confusing for readers and SEO. Fails the build with
+ * every offender listed.
+ */
+export async function assertTagsCategorySeparation(): Promise<void> {
+  const { getCollection } = await import('astro:content');
+  const posts = await getCollection('blog');
+
+  const errors: string[] = [];
+  for (const post of posts) {
+    if (post.data.tags.includes(post.data.category)) {
+      errors.push(
+        `Post "${post.id}" lists its own category "${post.data.category}" as a tag. ` +
+          `Remove "${post.data.category}" from \`tags\` — the category already classifies it.`
+      );
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(
+      `Tag/category overlap (${errors.length}):\n\n${errors.map((e) => `  - ${e}`).join('\n')}\n`
+    );
   }
 }

@@ -3,8 +3,9 @@ title: "Почему мы не храним ваш seed — и почему эт
 description: "Seed-фраза — единственный носитель вашей идентичности. Мы не храним её. Почему это осознанное решение, какую цену вы за него платите, и почему эта цена честнее альтернативы."
 publishedAt: 2026-09-28
 author: "Me2eM Organization"
-tags: ["security", "identity", "architecture"]
+tags: ["identity", "architecture"]
 featured: false
+category: security
 locale: ru
 uid: "why-we-dont-store-your-seed"
 ---

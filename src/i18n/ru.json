@@ -73,6 +73,37 @@
       "heading": "Готовы начать?",
       "description": "Установите пакет, пройдите quick start и за считанные минуты запустите свой первый сценарий.",
       "button": "Начать"
+    },
+    "categories": {
+      "title": "Темы",
+      "allPosts": "Все записи",
+      "postsCount": "{count} запись{plural}",
+      "backToBlog": "Назад к блогу",
+      "metaTitle": "Блог — {category}",
+      "metaDescription": "Записи категории \"{category}\".",
+      "pageMetaTitle": "Блог — {category} — Страница {page}",
+      "pageMetaDescription": "Страница {page} из {total} — записи категории \"{category}\".",
+      "pageBadge": "Страница {page} из {total}",
+      "security": {
+        "title": "Безопасность",
+        "description": "Руководства по-hardening, исследования уязвимостей и практики безопасной разработки."
+      },
+      "tutorials": {
+        "title": "Руководства",
+        "description": "Пошаговые руководства по построению на Me2eM."
+      },
+      "architecture": {
+        "title": "Архитектура",
+        "description": "Проектные решения, внутренности протокола и системное мышление."
+      },
+      "identity": {
+        "title": "Идентичность",
+        "description": "Производная от семени идентичность, handles, аттестаты и контроль доступа."
+      },
+      "product": {
+        "title": "Продукт",
+        "description": "Философия продукта, обновления дорожной карты и заметки сообщества."
+      }
     }
   },
   "usecases": {

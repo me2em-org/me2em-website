@@ -5,6 +5,7 @@ publishedAt: 2026-10-06
 author: "Me2eM Organization"
 tags: ["e2ee", "cryptography", "tutorial"]
 featured: false
+category: security
 locale: ru
 uid: "me2em-crypto-guide"
 ---

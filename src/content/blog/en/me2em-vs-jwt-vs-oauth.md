@@ -5,6 +5,7 @@ publishedAt: 2026-09-26
 author: "Me2eM Organization"
 tags: ["comparison", "security", "architecture"]
 featured: true
+category: product
 locale: en
 uid: "me2em-vs-jwt-vs-oauth"
 ---

@@ -73,6 +73,37 @@
       "heading": "Ready to build?",
       "description": "Install a package, follow the quick start, and verify your first stateless session in minutes.",
       "button": "Get Started"
+    },
+    "categories": {
+      "title": "Categories",
+      "allPosts": "All posts",
+      "postsCount": "{count} post{plural}",
+      "backToBlog": "Back to blog",
+      "metaTitle": "Blog — {category}",
+      "metaDescription": "Posts in the \"{category}\" category.",
+      "pageMetaTitle": "Blog — {category} — Page {page}",
+      "pageMetaDescription": "Page {page} of {total} — {category} posts from the Me2eM blog.",
+      "pageBadge": "Page {page} of {total}",
+      "security": {
+        "title": "Security",
+        "description": "Hardening guides, vulnerability research, and secure development practices."
+      },
+      "tutorials": {
+        "title": "Tutorials",
+        "description": "Step-by-step guides for building on Me2eM."
+      },
+      "architecture": {
+        "title": "Architecture",
+        "description": "Design decisions, protocol internals, and system-level thinking."
+      },
+      "identity": {
+        "title": "Identity",
+        "description": "Seed-derived identity, handles, attestations, and access control."
+      },
+      "product": {
+        "title": "Product",
+        "description": "Product philosophy, roadmap updates, and community notes."
+      }
     }
   },
   "usecases": {

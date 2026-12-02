@@ -5,6 +5,7 @@ publishedAt: 2026-10-09
 author: "Me2eM Organization"
 tags: ["attestations", "iot", "security"]
 featured: false
+category: product
 locale: ru
 uid: "me2em-selling-access"
 ---

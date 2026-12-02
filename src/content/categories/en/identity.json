@@ -1,0 +1,5 @@
+{
+  "title": "Identity",
+  "description": "Seed-derived identity, attestation chains, revocation, and seed-phrase UX.",
+  "order": 4
+}

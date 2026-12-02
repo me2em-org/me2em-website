@@ -3,8 +3,9 @@ title: "Post-mortem: @me2em/core evolution — from identity library to protocol
 description: "An honest breakdown of seven design decisions: determinism over storage, stateless sessions, two verification modes, attestations over roles, name canonicality, fresh salt for cache, and zero-fallback ban — with alternatives and what we'd do differently."
 publishedAt: 2026-10-03
 author: "Me2eM Organization"
-tags: ["architecture", "cryptography", "security"]
+tags: ["cryptography", "security"]
 featured: false
+category: architecture
 locale: en
 uid: "core-evolution-post-mortem"
 ---
