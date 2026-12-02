@@ -3,8 +3,9 @@ title: "为什么种子短语 UX 如此偏执：@me2em/react 的解剖"
 description: "种子短语 UX 作为工程问题：show-once 显示、顺序验证、checksum 导入、passphrase 警告——包中的每个组件都应对一次具体的灾难。加上带 auto-renewal 的会话和加密上下文缓存。"
 publishedAt: 2026-10-07
 author: "Me2eM Organization"
-tags: ["react", "security", "identity"]
+tags: ["react", "security"]
 featured: false
+category: identity
 locale: zh
 uid: "me2em-seed-ux-react"
 ---

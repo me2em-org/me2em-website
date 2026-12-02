@@ -1,16 +1,17 @@
 ---
 import BlogLayout from '@/layouts/BlogLayout.astro';
 import { getCollection, render } from 'astro:content';
-import { assertNoSlugCollisions } from '@/lib/content-validation';
+import { assertNoSlugCollisions, assertPostIdFormat, assertCategoriesMatch, assertTagsCategorySeparation } from '@/lib/content-validation';
 import { assertValidPostUids } from '@/lib/post-links';
 import { getPostSlug } from '@/lib/blog';
 import { defaultLocale } from '@/i18n';
 import PostLink from '@/components/blog/PostLink.astro';
 
 export async function getStaticPaths() {
-  // Fail the build early on content-integrity problems: two entries resolving
-  // to the same URL within a locale, or a duplicated canonical id.
   await assertNoSlugCollisions();
+  await assertPostIdFormat();
+  await assertCategoriesMatch();
+  await assertTagsCategorySeparation();
   await assertValidPostUids();
 
   const posts = await getCollection('blog', ({ data }) => {

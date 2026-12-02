@@ -5,6 +5,7 @@ publishedAt: 2026-09-30
 author: "Me2eM Organization"
 tags: ["tutorial", "e2ee", "react"]
 featured: false
+category: tutorials
 locale: ru
 uid: "e2ee-messenger-tutorial"
 ---

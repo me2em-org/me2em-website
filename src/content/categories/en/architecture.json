@@ -1,0 +1,5 @@
+{
+  "title": "Architecture",
+  "description": "Stateless backends, session verification, monorepo DevSecOps, and protocol evolution.",
+  "order": 3
+}

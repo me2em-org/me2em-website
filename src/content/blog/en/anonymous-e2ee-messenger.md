@@ -3,8 +3,9 @@ title: "Anonymous E2EE Messenger on Me2eM: From Seed Phrase to Group Chats"
 description: "A zero-trust-to-server messenger concept: identity without registration, stateless session verification, X3DH chats, epoch rotation of group keys, and the honest price of privacy."
 publishedAt: 2026-09-23
 author: "Me2eM Organization"
-tags: ["e2ee", "security", "architecture"]
+tags: ["e2ee", "architecture"]
 featured: false
+category: security
 locale: en
 uid: "anonymous-e2ee-messenger"
 ---

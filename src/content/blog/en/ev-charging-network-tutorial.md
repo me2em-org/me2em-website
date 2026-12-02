@@ -5,6 +5,7 @@ publishedAt: 2026-10-01
 author: "Me2eM Organization"
 tags: ["tutorial", "iot", "attestations"]
 featured: false
+category: tutorials
 locale: en
 uid: "ev-charging-network-tutorial"
 ---

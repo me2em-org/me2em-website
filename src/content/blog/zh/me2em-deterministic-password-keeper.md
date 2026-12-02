@@ -3,8 +3,9 @@ title: "什么都不存储的密码管理器：Me2eM 的确定性密码学"
 description: "从存储到计算：种子短语如何替代密码数据库。服务在密钥树层面的隔离、无注册表的上下文、通过命名实现旋转——以及放弃 vault 的诚实代价。"
 publishedAt: 2026-09-24
 author: "Me2eM Organization"
-tags: ["passwords", "security", "cryptography"]
+tags: ["passwords", "cryptography"]
 featured: false
+category: security
 locale: zh
 uid: "me2em-deterministic-password-keeper"
 ---

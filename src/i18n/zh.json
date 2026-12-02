@@ -73,6 +73,37 @@
       "heading": "准备开始了吗？",
       "description": "安装一个包，完成quick start，在几分钟内启动你的第一个场景。",
       "button": "开始使用"
+    },
+    "categories": {
+      "title": "主题",
+      "allPosts": "所有文章",
+      "postsCount": "{count} 篇文章",
+      "backToBlog": "返回博客",
+      "metaTitle": "博客 — {category}",
+      "metaDescription": "“{category}”类别的文章。",
+      "pageMetaTitle": "博客 — {category} — 第{page}页",
+      "pageMetaDescription": "第{page}页/共{total}页 — Me2eM博客的{category}文章。",
+      "pageBadge": "第{page}页/共{total}页",
+      "security": {
+        "title": "安全",
+        "description": "加固指南、漏洞研究和安全开发实践。"
+      },
+      "tutorials": {
+        "title": "教程",
+        "description": "在Me2eM上构建的分步指南。"
+      },
+      "architecture": {
+        "title": "架构",
+        "description": "设计决策、协议内部和系统级思考。"
+      },
+      "identity": {
+        "title": "身份",
+        "description": "种子派生身份、handles、凭证和访问控制。"
+      },
+      "product": {
+        "title": "产品",
+        "description": "产品理念、路线图更新和社区笔记。"
+      }
     }
   },
   "usecases": {
@@ -226,7 +257,8 @@
           "@me2em/crypto",
           "@me2em/react",
           "@me2em/x402",
-          "@me2em/solana"
+          "@me2em/solana",
+          "@me2em/pact"
         ]
       },
       "design": {
@@ -325,7 +357,7 @@
       "process": {
         "badge": "工作原理",
         "heading": "从种子到已验证的会话——再到已结算的支付",
-        "lead": "五个步骤——在每个场景中相同，从消息传递到充电网络再到付费 API。",
+        "lead": "六个步骤——在每个场景中相同，从消息传递到充电网络再到付费 API。",
         "steps": [
           {
             "title": "写下seed",
@@ -346,6 +378,10 @@
           {
             "title": "支付与结算",
             "description": "同一颗种子派生确定性的 Solana 钱包。402 响应携带 PaymentRequest；客户端签一次、重放，facilitator 在链上结算。买方用卖方的公共根验证——无需账本。"
+          },
+          {
+            "title": "协商并联署",
+            "description": "独立身份没有共同的父级——它们改为彼此协商。契约将共同签名的事件追加到只追加的日志中；密钥按契约单独派生，不同域在构造上保持不可链接。"
           }
         ]
       },
@@ -405,6 +441,42 @@
           {
             "term": "Facilitator",
             "definition": "验证签名支付并在链上结算的服务——x402 v2 的对手方。"
+          },
+          {
+            "term": "Pact",
+            "definition": "独立身份之间的签名协议上下文：pid + 上下文承诺 + 共同签名的日志。"
+          },
+          {
+            "term": "Pact Key",
+            "definition": "从锚点按契约单独派生的确定性 Ed25519 密钥，绑定到 (pid, ch, gen)。不同的契约，不同的密钥。"
+          },
+          {
+            "term": "Pact Journal",
+            "definition": "只追加、哈希链式的事件日志——成员资格和宪章的唯一真相来源。"
+          },
+          {
+            "term": "Pact Root",
+            "definition": "evHash(GENESIS)——确定性的契约名称和信任根，在整个契约生命周期内稳定。"
+          },
+          {
+            "term": "JournalHead",
+            "definition": "日志最后一个事件的 evHash——整个历史的完整性指纹。"
+          },
+          {
+            "term": "Constitution",
+            "definition": "契约的每事件法定人数规则（all、any、k-of-active、权重）；由 AMEND 整体替换。"
+          },
+          {
+            "term": "Act",
+            "definition": "携带文档承诺的共同签名日志事件——可以创建、替代或反驳，但不能编辑。"
+          },
+          {
+            "term": "Voucher",
+            "definition": "将契约成员资格与证明链关联的哈希承诺——隐私/问责的调节旋钮。"
+          },
+          {
+            "term": "Roster",
+            "definition": "给定序号处 ACTIVE 成员的规范集合，按契约密钥排序。"
           }
         ]
       },
@@ -481,7 +553,7 @@
       "cta": {
         "badge": "开始使用",
         "heading": "几分钟内完成你的第一个会话",
-        "description": "安装一个包，派生一个 Handle，验证一个 stateless 会话——并结算一笔支付。快速入门贯穿所有五个软件包。",
+        "description": "安装一个包，派生一个 Handle，验证一个 stateless 会话——并结算一笔支付。快速入门贯穿所有六个软件包。",
         "primary": "开始",
         "secondary": "在npm上浏览",
         "tertiary": "在GitHub上标星"
@@ -547,6 +619,37 @@
           }
         ],
         "ctaLabel": "阅读 Solana 指南"
+      },
+      "pacts": {
+        "badge": "@me2em/pact",
+        "heading": "契约——横向信任",
+        "paragraphs": [
+          "Me2eM 的证明链是纵向的：父级为子级签名。@me2em/pact 是横向的对应物——独立身份彼此达成一致，没有人证明任何人。契约的存在仅仅因为其成员签署了它。",
+          "每个协议都是一个复制的日志：只追加、哈希链式、共同签名。契约密钥从你现有的锚点按契约单独派生，因此不同域的根密钥永远不会相遇——跨域不可链接性由构造保证。验证离线且 fail-closed：比较哈希头，而不是共识。"
+        ],
+        "included": [
+          {
+            "lead": "签署的协议",
+            "text": "从 GENESIS 到 DISSOLVE——invite、enroll、act、amend、dissolve：严格封闭注册表中的 11 种事件类型。"
+          },
+          {
+            "lead": "每个契约一份宪章",
+            "text": "每种事件类型的法定人数规则——all、any、k-of-active、权重；修正案整体替换，fail-closed。"
+          },
+          {
+            "lead": "确定性契约密钥",
+            "text": "来自锚点的 HKDF，绑定到 (pid, ch, gen)；恢复只需公开日志加锚点密钥。"
+          },
+          {
+            "lead": "构造上的不可链接性",
+            "text": "不同的契约派生不同的密钥——即使是同一个对手方也无法关联你的两个契约。"
+          },
+          {
+            "lead": "分叉检测",
+            "text": "任何分歧都会失败关闭，分叉点之前的历史保持有效；pactRoot 和 JournalHead 已为透明度源准备就绪。"
+          }
+        ],
+        "ctaLabel": "阅读契约指南"
       }
     },
     "community": {
@@ -671,8 +774,8 @@
       },
       "packages": {
         "badge": "软件包",
-        "heading": "五个软件包，一个种子",
-        "lead": "一切从同一个 Ed25519 根派生——从核心开始，按需添加加密、UI 和支付。",
+        "heading": "六个软件包，一个种子",
+        "lead": "一切从同一个 Ed25519 根派生——从核心开始，按需添加加密、UI、支付和契约。",
         "learnMore": "阅读文档",
         "cards": [
           {
@@ -699,13 +802,18 @@
             "icon": "wallet",
             "title": "@me2em/solana",
             "description": "Solana 链适配器：基于 SLIP-0010（m/44'/501'/{i}'/0'）的确定性钱包树，从与 Identity 相同的 64 字节种子派生，按规范失败顺序进行链上支付验证、程序化支付，以及离线 x402 PaymentSigner。"
+          },
+          {
+            "icon": "file-signature",
+            "title": "@me2em/pact",
+            "description": "独立身份之间的横向信任：签署的协议，无需合并信任根。一个只追加、共同签名的日志——GENESIS、行为、DISSOLVE——每种事件类型有各自的法定人数，密钥按契约单独派生：即使是同一个对手方也无法关联你的两个契约。"
           }
         ]
       },
       "workWithMe": {
         "badge": "功能",
         "heading": "保证——加密的",
-        "lead": "协议的九个属性——数学，而非承诺。",
+        "lead": "协议的十个属性——数学，而非承诺。",
         "cards": [
           {
             "icon": "sprout",
@@ -751,6 +859,11 @@
             "icon": "plug-zap",
             "title": "链无关支付",
             "description": "Handle 是买方，经证明的实体是卖方。x402 v2 通过普通 HTTP 承载签名的支付工件；Solana 率先上线，适配器按链接入。"
+          },
+          {
+            "icon": "scroll-text",
+            "title": "联署性",
+            "description": "契约日志只追加共同签名的事件——没有人能独自改写历史。行为从不删除，只能被反驳；每个决策都保持个人可归因。"
           }
         ],
         "cta": "阅读文档"
@@ -801,7 +914,7 @@
       "cta": {
         "badge": "聊聊",
         "heading": "聊聊你需要什么",
-        "description": "从第一次种子短语到已验证的会话——再到你的第一笔支付。快速入门贯穿所有五个软件包。",
+        "description": "从第一次种子短语到已验证的会话——再到你的第一笔支付。快速入门贯穿所有六个软件包。",
         "primary": "发送消息",
         "secondary": "更多关于我"
       }

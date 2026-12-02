@@ -1,0 +1,70 @@
+---
+import BlogCategoryView from '@/components/blog/views/BlogCategoryView.astro';
+import {
+  getPublishedPosts,
+  getCategories,
+} from '@/lib/blog';
+import { defaultLocale } from '@/i18n';
+
+export async function getStaticPaths() {
+  const paths: {
+    params: { category: string; page?: string };
+    props: {
+      category: string;
+      posts: Awaited<ReturnType<typeof getPublishedPosts>>;
+      categories: Awaited<ReturnType<typeof getCategories>>;
+      visibleCategories: string[];
+      page: number;
+      totalPages: number;
+    };
+  }[] = [];
+
+  const locale = defaultLocale;
+  const posts = await getPublishedPosts(locale);
+  const categories = await getCategories(locale);
+
+  for (const cat of categories) {
+    const postsForCategory = posts.filter((p) => p.data.category === cat.slug);
+
+    const totalPages = Math.max(1, Math.ceil(postsForCategory.length / 12));
+    const visibleCategories = categories.slice(0, 6).map((c) => c.slug);
+
+    for (let page = 1; page <= totalPages; page++) {
+      const offset = (page - 1) * 12;
+      const pagePosts = postsForCategory.slice(offset, offset + 12);
+
+      paths.push({
+        params: {
+          category: cat.slug,
+          ...(page > 1 ? { page: String(page) } : {}),
+        },
+        props: {
+          category: cat.slug,
+          posts: pagePosts,
+          categories,
+          visibleCategories,
+          page,
+          totalPages,
+        },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { category, page: pageParam } = Astro.params;
+const { posts, categories, visibleCategories, totalPages } = Astro.props;
+
+const currentPage = pageParam ? Number(pageParam) : 1;
+---
+
+<BlogCategoryView
+  locale={defaultLocale}
+  category={category}
+  posts={posts}
+  categories={categories}
+  visibleCategories={visibleCategories}
+  page={currentPage}
+  totalPages={totalPages}
+/>

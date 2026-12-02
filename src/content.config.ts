@@ -28,6 +28,20 @@ const blog = defineCollection({
       image: image().optional(),
       imageAlt: z.string().optional(),
       tags: z.array(z.string()).default([]),
+      /**
+       * Blog category slug — the post's primary topic. Must be lowercase
+       * kebab-case and must match a `categories/{locale}/<slug>.json` entry
+       * for the post's locale (existence is enforced at build time by
+       * `assertCategoriesMatch` in lib/content-validation). Read from
+       * frontmatter, NOT from the file's folder: posts live flat under
+       * `src/content/blog/{locale}/{slug}.md`.
+       */
+      category: z
+        .string()
+        .regex(
+          /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+          'category must be lowercase kebab-case, e.g. "security"'
+        ),
       svgSlug: z.string().optional(),
       /**
        * Optional stable canonical id, decoupled from the slug. Used by
@@ -158,9 +172,22 @@ const stack = defineCollection({
   }),
 });
 
+// Blog category metadata — one JSON file per category per locale.
+// The slug is derived from the filename (e.g. `security.json` → `security`).
+const categories = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/categories' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    icon: z.string().optional(),
+    order: z.number().default(99),
+  }),
+});
+
 export const collections = {
   blog,
   authors,
   stack,
   usecases,
+  categories,
 };

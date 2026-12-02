@@ -3,8 +3,9 @@ title: "Пост-мортем: эволюция @me2em/core — от библи�
 description: "Честный разбор семи дизайн-решений: детерминизм вместо хранения, stateless-сессии, два режима верификации, аттестации вместо ролей, каноничность имён, свежий salt для кэша и запрет zero-fallback — с альтернативами и тем, что мы бы сделали иначе."
 publishedAt: 2026-10-03
 author: "Me2eM Organization"
-tags: ["architecture", "cryptography", "security"]
+tags: ["cryptography", "security"]
 featured: false
+category: architecture
 locale: ru
 uid: "core-evolution-post-mortem"
 ---

@@ -3,8 +3,9 @@ title: "E2EE 不存储私钥：基于种子短语的身份架构"
 description: "完整工程指南，介绍一种私钥从不被存储的架构：确定性密钥树、non-extractable CryptoKey、规范 X3DH。"
 publishedAt: 2026-09-20
 author: "Me2eM Organization"
-tags: ["e2ee", "webcrypto", "security", "architecture"]
+tags: ["e2ee", "webcrypto", "architecture"]
 featured: false
+category: security
 locale: zh
 uid: "e2ee-seed-derived-identity"
 ---

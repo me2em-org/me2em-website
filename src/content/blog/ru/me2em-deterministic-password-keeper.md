@@ -3,8 +3,9 @@ title: "Парольный менеджер, который ничего не х
 description: "От хранения к вычислению: как seed-фраза заменяет базу паролей. Изоляция сервисов на уровне дерева ключей, контексты без реестра, ротация через именование — и честная цена отказа от vault."
 publishedAt: 2026-09-24
 author: "Me2eM Organization"
-tags: ["passwords", "security", "cryptography"]
+tags: ["passwords", "cryptography"]
 featured: false
+category: security
 locale: ru
 uid: "me2em-deterministic-password-keeper"
 ---

@@ -3,8 +3,9 @@ title: "Почему UX seed-фразы такой параноидальный:
 description: "Seed-UX как инженерная проблема: show-once отображение, order-verification, импорт с checksum, предупреждения passphrase — каждый компонент пакета отвечает за конкретную катастрофу. Плюс сессии с auto-renewal и зашифрованный кэш контекста."
 publishedAt: 2026-10-07
 author: "Me2eM Organization"
-tags: ["react", "security", "identity"]
+tags: ["react", "security"]
 featured: false
+category: identity
 locale: ru
 uid: "me2em-seed-ux-react"
 ---

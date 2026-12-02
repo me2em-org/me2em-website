@@ -5,6 +5,7 @@ publishedAt: 2026-10-05
 author: "Me2eM Organization"
 tags: ["sessions", "attestations", "revocation"]
 featured: false
+category: architecture
 locale: ru
 uid: "me2em-stateless-backend"
 ---

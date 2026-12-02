@@ -1,13 +1,13 @@
 ---
 // src/components/pages/views/PackageLogo.astro
 /**
- * PackageLogo — inline marks for the five @me2em packages, shown next to
- * the package names on the Docs page.
+ * PackageLogo — inline marks for the six @me2em packages, shown next to
+ * the package names on the Docs and Home pages.
  *
- * All five share the 16×16 grid: a square badge for the SDK packages
- * (core, crypto) and a circle for the integration packages (react, x402,
- * solana). Inline SVG keeps the badge on the active theme — the shape is
- * filled with `brand-500`, so the marks follow the selected colour theme
+ * All six share the 16×16 grid: a square badge for the SDK packages
+ * (core, crypto, pact) and a circle for the integration packages (react,
+ * x402, solana). Inline SVG keeps the badge on the active theme — the shape
+ * is filled with `brand-500`, so the marks follow the selected colour theme
  * the same way the site logo does. White glyph parts stay fixed `#fff`,
  * like the site mark.
  *
@@ -18,7 +18,7 @@ import { cn } from '@/lib/cn';
 
 interface Props {
   /** Package whose mark renders. */
-  name: 'core' | 'crypto' | 'react' | 'x402' | 'solana';
+  name: 'core' | 'crypto' | 'react' | 'x402' | 'solana' | 'pact';
   /** Additional CSS classes (sizing override). Defaults to 16px. */
   class?: string;
 }
@@ -60,6 +60,15 @@ const { name, class: className } = Astro.props;
     <rect x="6.5" y="12.5" width="3" height="2" rx="0.5" fill="#fff" />
     <rect x="1.5" y="6.5" width="2" height="3" rx="0.5" fill="#fff" />
     <rect x="12.5" y="6.5" width="2" height="3" rx="0.5" fill="#fff" />
+  </svg>
+)}
+{name === 'pact' && (
+  <svg viewBox="0 0 16 16" class={cn('inline-block shrink-0 h-4 w-4', className)} aria-hidden="true">
+    <rect width="16" height="16" rx="3" class="fill-brand-500" />
+    <rect x="3" y="3" width="4" height="4" fill="#fff" />
+    <rect x="9" y="3" width="4" height="4" fill="#fff" />
+    <rect x="3" y="9" width="4" height="4" fill="#fff" />
+    <rect x="9" y="9" width="4" height="4" fill="#fff" />
   </svg>
 )}
 {name === 'solana' && (

@@ -3,8 +3,9 @@ title: "DevSecOps для криптографического monorepo: три �
 description: "Как построить бесплатный security-пайплайн для TypeScript-монорепозитория на pnpm: secret scanning, dependency audit, CodeQL SAST — и четыре проблемы, которые мы решили на пути к нему."
 publishedAt: 2026-09-21
 author: "Me2eM Organization"
-tags: ["devsecops", "security", "cryptography"]
+tags: ["devsecops", "cryptography"]
 featured: false
+category: security
 locale: ru
 uid: "devsecops-crypto-monorepo"
 ---

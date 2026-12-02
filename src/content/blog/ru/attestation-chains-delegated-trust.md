@@ -5,6 +5,7 @@ publishedAt: 2026-09-23
 author: "Me2eM Organization"
 tags: ["attestations", "security", "architecture"]
 featured: false
+category: identity
 locale: ru
 uid: "attestation-chains-delegated-trust"
 ---

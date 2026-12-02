@@ -73,6 +73,37 @@
       "heading": "Ready to build?",
       "description": "Install a package, follow the quick start, and verify your first stateless session in minutes.",
       "button": "Get Started"
+    },
+    "categories": {
+      "title": "Categories",
+      "allPosts": "All posts",
+      "postsCount": "{count} post{plural}",
+      "backToBlog": "Back to blog",
+      "metaTitle": "Blog — {category}",
+      "metaDescription": "Posts in the \"{category}\" category.",
+      "pageMetaTitle": "Blog — {category} — Page {page}",
+      "pageMetaDescription": "Page {page} of {total} — {category} posts from the Me2eM blog.",
+      "pageBadge": "Page {page} of {total}",
+      "security": {
+        "title": "Security",
+        "description": "Hardening guides, vulnerability research, and secure development practices."
+      },
+      "tutorials": {
+        "title": "Tutorials",
+        "description": "Step-by-step guides for building on Me2eM."
+      },
+      "architecture": {
+        "title": "Architecture",
+        "description": "Design decisions, protocol internals, and system-level thinking."
+      },
+      "identity": {
+        "title": "Identity",
+        "description": "Seed-derived identity, handles, attestations, and access control."
+      },
+      "product": {
+        "title": "Product",
+        "description": "Product philosophy, roadmap updates, and community notes."
+      }
     }
   },
   "usecases": {
@@ -226,7 +257,8 @@
           "@me2em/crypto",
           "@me2em/react",
           "@me2em/x402",
-          "@me2em/solana"
+          "@me2em/solana",
+          "@me2em/pact"
         ]
       },
       "design": {
@@ -387,7 +419,7 @@
       "process": {
         "badge": "How it works",
         "heading": "From seed to verified session — and settled payment",
-        "lead": "Five steps — the same in every scenario, from a messenger to a charging network to a paid API.",
+        "lead": "Six steps — the same in every scenario, from a messenger to a charging network to a paid API.",
         "steps": [
           {
             "title": "Write the seed",
@@ -408,6 +440,10 @@
           {
             "title": "Pay & settle",
             "description": "The same seed derives a deterministic Solana wallet. A 402 response carries the PaymentRequest; the client signs once, replays, and the facilitator settles on-chain. The buyer verifies with the seller's public root — no ledger."
+          },
+          {
+            "title": "Agree & co-sign",
+            "description": "Independent Identities have no parent above them — they agree instead. A pact appends co-signed events to an append-only journal; keys derive per pact, and different domains stay unlinkable by construction."
           }
         ]
       },
@@ -467,6 +503,42 @@
           {
             "term": "Facilitator",
             "definition": "The service that verifies a signed payment and settles it on-chain — the x402 v2 counterparty."
+          },
+          {
+            "term": "Pact",
+            "definition": "A signed agreement-context between independent Identities: pid + context commitment + co-signed journal."
+          },
+          {
+            "term": "Pact Key",
+            "definition": "A deterministic Ed25519 key derived per pact from an anchor node, bound to (pid, ch, gen). Different pacts, different keys."
+          },
+          {
+            "term": "Pact Journal",
+            "definition": "Append-only, hash-chained event log — the single source of truth about membership and constitution."
+          },
+          {
+            "term": "Pact Root",
+            "definition": "evHash of GENESIS — the deterministic pact name and root of trust, stable for the whole pact lifetime."
+          },
+          {
+            "term": "JournalHead",
+            "definition": "evHash of the last journal event — the integrity fingerprint of the entire history."
+          },
+          {
+            "term": "Constitution",
+            "definition": "A pact's per-event quorum rules (all, any, k-of-active, weights); replaced wholesale by AMEND."
+          },
+          {
+            "term": "Act",
+            "definition": "A co-signed journal event carrying a document commitment — created, superseded or reversed, never edited."
+          },
+          {
+            "term": "Voucher",
+            "definition": "A hash-commit linking a pact membership to an attestation chain — the privacy/accountability dial."
+          },
+          {
+            "term": "Roster",
+            "definition": "The canonical set of ACTIVE members at a given sequence number, sorted by pact key."
           }
         ]
       },
@@ -543,10 +615,41 @@
       "cta": {
         "badge": "Get started",
         "heading": "Your first session in minutes",
-        "description": "Install a package, derive a Handle, verify a stateless session — and settle a payment. The quick start runs across all five packages.",
+        "description": "Install a package, derive a Handle, verify a stateless session — and settle a payment. The quick start runs across all six packages.",
         "primary": "Get started",
         "secondary": "Browse on npm",
         "tertiary": "Star on GitHub"
+      },
+      "pacts": {
+        "badge": "@me2em/pact",
+        "heading": "Pacts — horizontal trust",
+        "paragraphs": [
+          "Me2eM attestation chains are vertical: a parent signs its children. @me2em/pact is the horizontal counterpart — independent Identities agree, and nobody attests anybody. The pact exists only because its members signed it.",
+          "Every agreement is a replicated journal: append-only, hash-chained, co-signed. Pact keys derive per pact from your existing anchor, so the root keys of different domains never meet — cross-domain unlinkability holds by construction. Verification is offline and fail-closed: hash heads, not consensus."
+        ],
+        "included": [
+          {
+            "lead": "Signed agreements",
+            "text": "GENESIS to DISSOLVE — invite, enroll, act, amend, dissolve: 11 event types in a strict, closed registry."
+          },
+          {
+            "lead": "A constitution per pact",
+            "text": "per-event quorum rules — all, any, k-of-active, with weights; amendments replace it wholesale, fail-closed."
+          },
+          {
+            "lead": "Deterministic pact keys",
+            "text": "HKDF from the anchor node, bound to (pid, ch, gen); recovery is the public journal plus the anchor key."
+          },
+          {
+            "lead": "Unlinkability by construction",
+            "text": "different pacts derive different keys — even the same counterparty cannot link two of your pacts."
+          },
+          {
+            "lead": "Fork detection",
+            "text": "any divergence fails closed, history before the split stays valid; pactRoot and JournalHead are transparency-feed ready."
+          }
+        ],
+        "ctaLabel": "Read the pact guide"
       }
     },
     "community": {
@@ -671,8 +774,8 @@
       },
       "packages": {
         "badge": "Packages",
-        "heading": "Five packages, one seed",
-        "lead": "Everything derives from the same Ed25519 root — start with the core, add encryption, UI, and payments when you need them.",
+        "heading": "Six packages, one seed",
+        "lead": "Everything derives from the same Ed25519 root — start with the core, add encryption, UI, payments, and pacts when you need them.",
         "learnMore": "Read the docs",
         "cards": [
           {
@@ -699,13 +802,18 @@
             "icon": "wallet",
             "title": "@me2em/solana",
             "description": "Solana chain adapter: deterministic wallet trees over SLIP-0010 (m/44'/501'/{i}'/0') derived from the same 64-byte seed as your Identity, on-chain payment verification in the normative failure order, programmatic pay, and the offline x402 PaymentSigner."
+          },
+          {
+            "icon": "file-signature",
+            "title": "@me2em/pact",
+            "description": "Horizontal trust between independent Identities: signed agreements without merging trust roots. An append-only, co-signed journal — GENESIS, acts, DISSOLVE — with per-event quorums and per-pact derived keys: even the same counterparty cannot link two of your pacts."
           }
         ]
       },
       "workWithMe": {
         "badge": "Features",
         "heading": "Guaranteed by cryptography",
-        "lead": "Nine properties of the protocol — math, not promises.",
+        "lead": "Ten properties of the protocol — math, not promises.",
         "cards": [
           {
             "icon": "sprout",
@@ -751,6 +859,11 @@
             "icon": "plug-zap",
             "title": "Chain-agnostic payments",
             "description": "A Handle is a buyer, an attested entity is a seller. x402 v2 carries signed payment artifacts over plain HTTP; Solana ships first, adapters plug in per chain."
+          },
+          {
+            "icon": "scroll-text",
+            "title": "Co-signed",
+            "description": "A pact journal appends only co-signed events — nobody rewrites history alone. Acts are never deleted, only countered; every decision stays personally attributable."
           }
         ],
         "cta": "Read the docs"
@@ -801,7 +914,7 @@
       "cta": {
         "badge": "Start building",
         "heading": "Build on your own seed",
-        "description": "From first seed phrase to verified session — and to your first payment. The quick start covers all five packages, end to end.",
+        "description": "From first seed phrase to verified session — and to your first payment. The quick start covers all six packages, end to end.",
         "primary": "Read the docs",
         "secondary": "View on GitHub"
       }
