@@ -51,6 +51,8 @@ export interface SeedCopy {
   paperTitle: string;
   paperPasteHint: string;
   paperNote: string;
+  verifyOnPaperButton: string;
+  verifyDisabledHint: string;
   verifyPrompt: string;
   verifyWordLabel: string;
   verifyPlaceholder: string;
@@ -258,27 +260,32 @@ function MentorPanel({
 
       {isCopied && words && (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-foreground text-balance">{seed.panelRevealed}</p>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
             {words.map((word, i) => (
               <RevealedWordBadge key={i} index={i} word={word} />
             ))}
           </div>
-          <div className="flex flex-col gap-2 items-center">
-            <p className="text-sm font-medium text-foreground">{seed.copied}</p>
-            <button
-              onClick={onHide}
-              className={buttonClasses}
-            >
-              {seed.hideButton}
-            </button>
-          </div>
+          <p className="text-sm font-medium text-foreground text-center text-balance">{seed.copied}</p>
           <PaperBlock
             title={seed.paperTitle + (paperText.trim() ? '' : ' ' + seed.paperPasteHint)}
             note={seed.paperNote}
             value={paperText}
             onChange={onPaperChange}
           />
+          <div className="flex flex-col gap-2 items-center">
+            <button
+              onClick={onHide}
+              disabled={!paperText.trim()}
+              className="rounded-md bg-brand-500 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white px-6 py-2.5 text-sm font-medium transition-colors"
+            >
+              {seed.verifyOnPaperButton}
+            </button>
+            {!paperText.trim() && (
+              <p className="text-sm text-foreground/60 text-center text-balance">
+                {seed.verifyDisabledHint}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
