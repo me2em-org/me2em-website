@@ -26,8 +26,6 @@ import ScenarioSatellite from './ScenarioSatellite';
 import ScenarioEv from './ScenarioEv';
 import ScenarioSso from './ScenarioSso';
 import ScenarioCommerce from './ScenarioCommerce';
-import { runAgentScenario } from '@/lib/sandbox/agent';
-import { useScenario } from '@/lib/sandbox/useScenario';
 import type { SandboxCopy, ScenarioId, ScenarioTab } from './copy';
 
 const SCENARIO_ICONS: Record<ScenarioId, LucideIcon> = {
@@ -50,26 +48,16 @@ export default function SandboxExperience({ copy }: { copy: SandboxCopy }) {
   const [session, setSession] = useState<SandboxSession | null>(null);
   const [activeScenario, setActiveScenario] = useState<ScenarioId | null>(null);
 
-  // The agent scenario is a one-shot run; every other scenario manages its
-  // own staged interactions inside its component.
-  const agentScenario = useScenario(() => runAgentScenario(session!.identity));
-
   const handleIdentityReady = useCallback((identity: Identity, seedBytes: Uint8Array) => {
     setSession({ identity, seedBytes });
   }, []);
 
-  const handleScenarioSelect = useCallback(
-    (id: ScenarioId) => {
-      setActiveScenario(id);
-      if (id === 'agent' && session) agentScenario.run().catch(() => {});
-      document
-        .getElementById('sandbox-scenario')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    },
-    // Only `session` needs to rebind: agentScenario is a per-session hook
-    // created alongside the session, not a dependency of this callback.
-    [session],
-  );
+  const handleScenarioSelect = useCallback((id: ScenarioId) => {
+    setActiveScenario(id);
+    document
+      .getElementById('sandbox-scenario')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   const scenarioTabs: ScenarioTab[] = SCENARIO_ORDER.map((id) => {
     const Icon = SCENARIO_ICONS[id];
@@ -91,11 +79,14 @@ export default function SandboxExperience({ copy }: { copy: SandboxCopy }) {
         onIdentityReady={handleIdentityReady}
       />
 
-      {/* Scenario stage + operation log, side by side on desktop. */}
+      {/* Scenario stage, then the Crypto Operation Log above the "no mocks"
+          hint — in every scenario. The log used to sit in a right-hand
+          column beside the stage; it now leads the hint so the reader meets
+          the live protocol output before the disclaimer. */}
       <div id="sandbox-scenario" className="flex scroll-mt-24 flex-col gap-6">
         {session ? (
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="flex flex-col gap-4 lg:col-span-2">
+            <div className="flex flex-col gap-4 lg:col-span-3">
               {activeScenario === 'human' && (
                 <ScenarioHuman
                   identity={session.identity}
@@ -112,8 +103,7 @@ export default function SandboxExperience({ copy }: { copy: SandboxCopy }) {
               )}
               {activeScenario === 'agent' && (
                 <ScenarioAgent
-                  result={agentScenario.result}
-                  loading={agentScenario.loading}
+                  identity={session.identity}
                   copy={copy.scenarios.agent}
                 />
               )}
@@ -131,11 +121,13 @@ export default function SandboxExperience({ copy }: { copy: SandboxCopy }) {
                 />
               )}
             </div>
-            <Logger
-              scenario={activeScenario ?? 'seed'}
-              title={copy.log.title}
-              emptyText={copy.log.empty}
-            />
+            <div className="lg:col-span-3">
+              <Logger
+                scenario={activeScenario ?? 'seed'}
+                title={copy.log.title}
+                emptyText={copy.log.empty}
+              />
+            </div>
             <div className="flex items-center gap-2 text-xs text-foreground-subtle lg:col-span-3">
               <ChevronRight size={14} />
               <span>{copy.tabs.hint}</span>
