@@ -6,180 +6,321 @@ import {
 } from '@me2em/core';
 import { logger } from './logger';
 
-export interface AgentResult {
-  agentHandleId: string;
-  agentSubHandleId: string;
-  attestationToken: string;
-  sessionToken: string;
-  sessionVerifiedBefore: boolean;
-  sessionVerifiedAfter: boolean;
-  revoked: boolean;
-  attestationJti: string;
-  futureSessionPassedBefore: boolean;
-  attestationRevoked: boolean;
-  futureSessionFailedAfter: boolean;
-  rootPubKeyHex: string;
+/**
+ * Interactive UC-1 agent flow, broken into user-triggered phases. The previous
+ * one-shot `runAgentScenario` ran every step at once and returned a flat
+ * result; this stateful runner holds the live Handle / SubHandle / attestation
+ * / session artifacts between phases so the UI can step the reader through
+ * mandate issuance, session verification, the contrast between revoking a
+ * single session and revoking the attestation itself, and the one-call kill
+ * switch — exactly the UC-1 attestation-revocation story.
+ *
+ * Every method logs through the shared `logger` (tagged `agent`) so the Crypto
+ * Operation Log mirrors what the protocol actually did at each click.
+ */
+
+/** The mandate the owner issued, plus the two attestation artifacts it produced. */
+export interface AgentMandate {
+  /** Inputs the owner chose — shown so the reader sees what the mandate binds. */
+  audiences: string[];
+  scopes: string[];
+  maxSessionTtl: number;
+  subNamePatterns: string[];
+  /** Root → Handle attestation (A). */
+  handleAttestationToken: string;
+  handleAttestationJti: string;
+  /** Handle → SubHandle attestation (B). */
+  subAttestationToken: string;
+  subAttestationJti: string;
+  subAttestationTtlSeconds: number;
 }
 
-export async function runAgentScenario(identity: Identity): Promise<AgentResult> {
-  logger.setScenario('agent');
-  const handleName = 'agent-host';
-  const agentName = 'travel-planner';
+/** A session the agent signed with its own key. */
+export interface AgentSessionInfo {
+  token: string;
+  /** The session JTI (`sessionId`) verifiers check against the revocation store. */
+  jti: string;
+  audience: string;
+  scopes: string[];
+  ttl: number;
+}
 
-  // 1. Derive a Handle for the agent host
-  logger.info(`Deriving agent Handle "${handleName}"…`);
-  const agentHandle: Handle = await identity.deriveHandle(handleName, {
-    displayName: 'Agent Host',
-  });
+/** Outcome of one `Session.verifyAttested` call. */
+export interface AgentVerifyResult {
+  ok: boolean;
+  /** Short reason snippet from the thrown error when verification failed. */
+  reason: string;
+}
 
-  // 2. Derive agent SubHandle under the Handle
-  logger.info(`Deriving agent SubHandle "${agentName}"…`);
-  const agentSub: SubHandle = await agentHandle.deriveSubHandle(agentName, {
-    displayName: 'Travel Planner Agent',
-  });
+/** Provisioning result: the agent's host Handle and its SubHandle. */
+export interface AgentProvision {
+  handleName: string;
+  handleId: string;
+  subName: string;
+  subId: string;
+}
 
-  // 3. Owner attests the Handle (root → handle)
-  logger.info('Owner issues root attestation for agent Handle…');
-  const A = await identity.attestHandle(handleName, {
-    audiences: ['booking.api.example'],
-    scopes: ['travel:search', 'travel:book'],
-    maxSessionTtl: 3600,
-    subNamePatterns: ['*'],
-  });
+export class AgentFlow {
+  private identity: Identity;
+  private agentHandle: Handle | null = null;
+  private agentSub: SubHandle | null = null;
+  private mandate: AgentMandate | null = null;
+  private session1: AgentSessionInfo | null = null;
+  private session2: AgentSessionInfo | null = null;
+  private revokedIds = new Set<string>();
 
-  // 4. Handle attests the SubHandle (handle → sub)
-  logger.info('Agent Handle issues SubHandle attestation…');
-  const B = await agentHandle.attestSubHandle(agentName, {
-    audiences: ['booking.api.example'],
-    scopes: ['travel:search'],
-    maxSessionTtl: 3600,
-  }, { ttlSeconds: 86400 });
+  // Mandate parameters — fixed for this scenario. The values mirror the
+  // travel-planner agent scoped to a booking API from the protocol's UC-1
+  // narrative; they are runtime data shown to the reader, not copy.
+  private readonly handleName = 'agent-host';
+  private readonly subName = 'travel-planner';
+  private readonly audience = 'booking.api.example';
+  private readonly handleScopes = ['travel:search', 'travel:book'];
+  private readonly subScopes = ['travel:search'];
+  private readonly maxSessionTtl = 3600;
+  private readonly subNamePatterns = ['*'];
+  private readonly sessionTtl = 3600;
+  private readonly subAttestationTtlSeconds = 86400;
 
-  // 5. Agent creates a session (signs with its own key)
-  logger.info('Agent creates session (audience: booking.api.example)…');
-  const session1 = await Session.create(agentSub, {
-    audience: 'booking.api.example',
-    scopes: ['travel:search'],
-    ttl: 3600,
-  });
-
-  // 6. Verify the session with full chain — should pass
-  logger.info('Verifying agent session (before revocation)…');
-  let verified1 = false;
-  try {
-    await Session.verifyAttested(
-      session1.token,
-      identity.getPublicKey(),
-      [A.token, B.token],
-      'booking.api.example',
-    );
-    verified1 = true;
-    logger.success('Session verified — agent authorized');
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    logger.error('Verification failed unexpectedly', msg);
+  constructor(identity: Identity) {
+    this.identity = identity;
+    logger.setScenario('agent');
   }
 
-  // 7. Owner revokes the session (in-memory RevocationChecker)
-  logger.info('Owner revokes agent session…');
-  const revokedIds = new Set<string>();
-  revokedIds.add(session1.sessionId);
-
-  const revocationChecker = {
-    isRevoked: async (sid: string) => revokedIds.has(sid),
-  };
-
-  // 8. Re-verify the same session — should now fail with REVOKED
-  logger.info('Verifying agent session (after revocation)…');
-  let verified2 = false;
-  try {
-    await Session.verifyAttested(
-      session1.token,
-      identity.getPublicKey(),
-      [A.token, B.token],
-      'booking.api.example',
-      revocationChecker,
-    );
-    verified2 = true;
-    logger.error('Expected REVOKED, but verification passed');
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    verified2 = false;
-    logger.warn('Session REVOKED — verification now fails', msg.slice(0, 80));
-  }
-
-  // 9. The agent makes a NEW session (a "future" one): session revocation
-  //    only killed session1 — the mandate itself is still alive.
-  logger.info('Agent creates a future session (new JTI, mandate still valid)…');
-  const session2 = await Session.create(agentSub, {
-    audience: 'booking.api.example',
-    scopes: ['travel:search'],
-    ttl: 3600,
-  });
-  let futureSessionPassedBefore = false;
-  try {
-    await Session.verifyAttested(
-      session2.token,
-      identity.getPublicKey(),
-      [A.token, B.token],
-      'booking.api.example',
-      revocationChecker,
-    );
-    futureSessionPassedBefore = true;
-    logger.warn(
-      'Future session VERIFIED — session revocation alone cannot stop the agent',
-    );
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    logger.error('Future session failed unexpectedly', msg.slice(0, 80));
-  }
-
-  // 10. UC-1 one-call revocation: revokeAttestation(A.jti) — the ATTESTATION
-  //     jti goes into the same revocation store. Every verifier that checks
-  //     jti (session AND chain entries) stops trusting the agent instantly.
-  logger.info('Owner revokes the ATTESTATION itself — one call, revokeAttestation(A.jti)…');
-  revokedIds.add(A.jti);
-
-  // A real service checks every jti it sees: the session id AND each jti in
-  // the presented attestation chain.
-  const chainJtis = [A.jti, B.jti];
-  const attestationChecker = {
-    isRevoked: async (sid: string) =>
-      revokedIds.has(sid) || chainJtis.some((j) => revokedIds.has(j)),
-  };
-
-  // 11. Re-verify the FUTURE session with the chain-aware checker — must fail.
-  logger.info('Verifying future session (after attestation revocation)…');
-  let futureSessionFailedAfter = false;
-  try {
-    await Session.verifyAttested(
-      session2.token,
-      identity.getPublicKey(),
-      [A.token, B.token],
-      'booking.api.example',
-      attestationChecker,
-    );
-    logger.error('Expected the mandate to be dead, but verification passed');
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    futureSessionFailedAfter = true;
-    logger.warn('Mandate DEAD — future sessions fail too', msg.slice(0, 80));
-  }
-
-  return {
-    agentHandleId: agentHandle.getId(),
-    agentSubHandleId: agentSub.getId(),
-    attestationToken: A.token,
-    sessionToken: session1.token,
-    sessionVerifiedBefore: verified1,
-    sessionVerifiedAfter: verified2,
-    revoked: true,
-    attestationJti: A.jti,
-    futureSessionPassedBefore,
-    attestationRevoked: true,
-    futureSessionFailedAfter,
-    rootPubKeyHex: Array.from(identity.getPublicKey())
+  /** Hex of the root Identity's public key — the single key every verifier needs. */
+  get rootPubKeyHex(): string {
+    return Array.from(this.identity.getPublicKey())
       .map((b: number) => b.toString(16).padStart(2, '0'))
-      .join(''),
-  };
+      .join('');
+  }
+
+  /** The attestation chain presented to verifiers, in order: root → handle → sub. */
+  private chainTokens(): string[] {
+    return this.mandate
+      ? [this.mandate.handleAttestationToken, this.mandate.subAttestationToken]
+      : [];
+  }
+
+  /** JTIs every verifier must check (the mandate's, not only the session id). */
+  private chainJtis(): string[] {
+    return this.mandate
+      ? [this.mandate.handleAttestationJti, this.mandate.subAttestationJti]
+      : [];
+  }
+
+  /** Phase 1 — derive the agent's host Handle and the agent SubHandle under it. */
+  async provision(): Promise<AgentProvision> {
+    logger.info(`Deriving agent Handle "${this.handleName}"…`);
+    this.agentHandle = await this.identity.deriveHandle(this.handleName, {
+      displayName: 'Agent Host',
+    });
+
+    logger.info(`Deriving agent SubHandle "${this.subName}"…`);
+    this.agentSub = await this.agentHandle.deriveSubHandle(this.subName, {
+      displayName: 'Travel Planner Agent',
+    });
+
+    logger.success('Agent identity provisioned', `${this.handleName}/${this.subName}`);
+    return {
+      handleName: this.handleName,
+      handleId: this.agentHandle.getId(),
+      subName: this.subName,
+      subId: this.agentSub.getId(),
+    };
+  }
+
+  /** Phase 2 — owner attests the Handle (root → handle mandate), then the Handle
+   *  attests the SubHandle (handle → sub). Both artifacts become the chain. */
+  async issueMandate(): Promise<AgentMandate> {
+    if (!this.agentHandle) throw new Error('Agent not provisioned');
+
+    logger.info('Owner issues root attestation for the agent Handle…');
+    const A = await this.identity.attestHandle(this.handleName, {
+      audiences: [this.audience],
+      scopes: this.handleScopes,
+      maxSessionTtl: this.maxSessionTtl,
+      subNamePatterns: this.subNamePatterns,
+    });
+    logger.success('Root attestation issued', `jti ${A.jti.slice(0, 8)}`);
+
+    logger.info('Agent Handle issues SubHandle attestation…');
+    const B = await this.agentHandle.attestSubHandle(
+      this.subName,
+      { audiences: [this.audience], scopes: this.subScopes, maxSessionTtl: this.maxSessionTtl },
+      { ttlSeconds: this.subAttestationTtlSeconds },
+    );
+    logger.success('SubHandle attestation issued', `jti ${B.jti.slice(0, 8)}`);
+
+    this.mandate = {
+      audiences: [this.audience],
+      scopes: this.handleScopes,
+      maxSessionTtl: this.maxSessionTtl,
+      subNamePatterns: this.subNamePatterns,
+      handleAttestationToken: A.token,
+      handleAttestationJti: A.jti,
+      subAttestationToken: B.token,
+      subAttestationJti: B.jti,
+      subAttestationTtlSeconds: this.subAttestationTtlSeconds,
+    };
+    return this.mandate;
+  }
+
+  /** Phase 3 — the agent signs its own session against the booking API. */
+  async openSession(): Promise<AgentSessionInfo> {
+    if (!this.agentSub) throw new Error('Agent not provisioned');
+    logger.info('Agent creates a session', `audience ${this.audience}`);
+    const s = await Session.create(this.agentSub, {
+      audience: this.audience,
+      scopes: this.subScopes,
+      ttl: this.sessionTtl,
+    });
+    this.session1 = {
+      token: s.token,
+      jti: s.sessionId,
+      audience: this.audience,
+      scopes: this.subScopes,
+      ttl: this.sessionTtl,
+    };
+    logger.success('Session signed by the agent', `jti ${s.sessionId.slice(0, 8)}`);
+    return this.session1;
+  }
+
+  /** Phase 4 — a verifier checks the session + chain. Before any revocation: pass. */
+  async verifySession(): Promise<AgentVerifyResult> {
+    if (!this.session1) throw new Error('No session to verify');
+    logger.info('Verifier checks the session (before revocation)…');
+    try {
+      await Session.verifyAttested(
+        this.session1.token,
+        this.identity.getPublicKey(),
+        this.chainTokens(),
+        this.audience,
+      );
+      logger.success('Session verified — agent authorized');
+      return { ok: true, reason: '' };
+    } catch (e: unknown) {
+      const reason = (e instanceof Error ? e.message : String(e)).slice(0, 80);
+      logger.error('Verification failed unexpectedly', reason);
+      return { ok: false, reason };
+    }
+  }
+
+  /** Phase 5 — owner revokes the single session JTI. Kills one request only. */
+  revokeSession(): { revokedJti: string } {
+    if (!this.session1) throw new Error('No session to revoke');
+    logger.info('Owner revokes the session…', this.session1.jti.slice(0, 8));
+    this.revokedIds.add(this.session1.jti);
+    logger.warn('Session JTI added to the revocation store', this.session1.jti.slice(0, 8));
+    return { revokedJti: this.session1.jti };
+  }
+
+  /** Phase 6 — re-check the same session. Now REVOKED. */
+  async recheckSession(): Promise<AgentVerifyResult> {
+    if (!this.session1) throw new Error('No session to recheck');
+    logger.info('Verifier re-checks the revoked session…');
+    const checker = { isRevoked: async (sid: string) => this.revokedIds.has(sid) };
+    try {
+      await Session.verifyAttested(
+        this.session1.token,
+        this.identity.getPublicKey(),
+        this.chainTokens(),
+        this.audience,
+        checker,
+      );
+      logger.error('Expected REVOKED, but verification passed');
+      return { ok: true, reason: '' };
+    } catch (e: unknown) {
+      const reason = (e instanceof Error ? e.message : String(e)).slice(0, 80);
+      logger.warn('Session REVOKED — verification fails', reason);
+      return { ok: false, reason };
+    }
+  }
+
+  /** Phase 7 — the agent simply opens a new session (new JTI). Verifies fine:
+   *  session revocation killed one request, the mandate itself is still alive. */
+  async openFutureSession(): Promise<{ session: AgentSessionInfo; verify: AgentVerifyResult }> {
+    if (!this.agentSub) throw new Error('Agent not provisioned');
+    logger.info('Agent opens a brand-new session (new JTI, mandate still valid)…');
+    const s = await Session.create(this.agentSub, {
+      audience: this.audience,
+      scopes: this.subScopes,
+      ttl: this.sessionTtl,
+    });
+    this.session2 = {
+      token: s.token,
+      jti: s.sessionId,
+      audience: this.audience,
+      scopes: this.subScopes,
+      ttl: this.sessionTtl,
+    };
+
+    const checker = { isRevoked: async (sid: string) => this.revokedIds.has(sid) };
+    let verify: AgentVerifyResult;
+    try {
+      await Session.verifyAttested(
+        s.token,
+        this.identity.getPublicKey(),
+        this.chainTokens(),
+        this.audience,
+        checker,
+      );
+      verify = { ok: true, reason: '' };
+      logger.warn('New session VERIFIED — revoking sessions one by one cannot stop the agent');
+    } catch (e: unknown) {
+      const reason = (e instanceof Error ? e.message : String(e)).slice(0, 80);
+      verify = { ok: false, reason };
+      logger.error('New session failed unexpectedly', reason);
+    }
+    return { session: this.session2, verify };
+  }
+
+  /** Phase 8 — the kill switch: revokeAttestation(A.jti). The mandate's JTI enters
+   *  the same store; verifiers that check every JTI in the chain stop trusting
+   *  the agent instantly, future sessions included. */
+  revokeAttestation(): { revokedJti: string } {
+    if (!this.mandate) throw new Error('No mandate to revoke');
+    const jti = this.mandate.handleAttestationJti;
+    logger.info('Owner pulls the kill switch — revokeAttestation(A.jti)…', jti.slice(0, 8));
+    this.revokedIds.add(jti);
+    logger.warn('Mandate JTI added to the revocation store', jti.slice(0, 8));
+    return { revokedJti: jti };
+  }
+
+  /** Phase 9 — re-check the future session with a chain-aware checker. The
+   *  checker tests the session id AND every JTI in the presented chain, so the
+   *  revoked mandate JTI now fails the whole session: MANDATE DEAD. */
+  async recheckFutureSession(): Promise<AgentVerifyResult> {
+    if (!this.session2) throw new Error('No future session to recheck');
+    logger.info('Verifier re-checks the future session (chain-aware)…');
+    const jtis = this.chainJtis();
+    const checker = {
+      isRevoked: async (sid: string) =>
+        this.revokedIds.has(sid) || jtis.some((j) => this.revokedIds.has(j)),
+    };
+    try {
+      await Session.verifyAttested(
+        this.session2.token,
+        this.identity.getPublicKey(),
+        this.chainTokens(),
+        this.audience,
+        checker,
+      );
+      logger.error('Expected the mandate to be dead, but verification passed');
+      return { ok: true, reason: '' };
+    } catch (e: unknown) {
+      const reason = (e instanceof Error ? e.message : String(e)).slice(0, 80);
+      logger.warn('MANDATE DEAD — future sessions fail too', reason);
+      return { ok: false, reason };
+    }
+  }
+
+  /** Reset every artifact so the reader can run the flow again from the top. */
+  dispose(): void {
+    this.agentHandle = null;
+    this.agentSub = null;
+    this.mandate = null;
+    this.session1 = null;
+    this.session2 = null;
+    this.revokedIds.clear();
+  }
 }

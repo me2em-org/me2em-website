@@ -240,31 +240,59 @@ export interface EvCopy extends ScenarioTabCopy {
 export interface AgentCopy extends ScenarioTabCopy {
   title: string;
   description: string;
-  /** Shown while the one-shot run is in flight. */
-  loading: string;
-  /** Shown if the stage renders before the one-shot run started. */
-  placeholder: string;
-  steps: {
-    mandateIssued: string;
-    /** `Root Identity → Handle {handle} → SubHandle {sub}` */
-    mandateDetail: string;
-    sessionBefore: string;
-    sessionBeforeOk: string;
-    sessionBeforeFail: string;
-    revokeSession: string;
-    revokeSessionDetail: string;
-    sessionAfter: string;
-    sessionAfterOk: string;
-    sessionAfterFail: string;
-    newSession: string;
-    newSessionWarn: string;
-    newSessionFail: string;
-    killSwitch: string;
-    /** `The mandate's JTI {jti} enters the same revocation store; …` */
-    killSwitchDetail: string;
-    futureAfter: string;
-    futureAfterOk: string;
-    futureAfterFail: string;
+  /** Six breadcrumb milestones, in order. */
+  breadcrumb: [string, string, string, string, string, string];
+  /** One call-to-action per phase transition (idle → … → mandate dead), plus run again. */
+  ctaProvision: string;
+  ctaMandate: string;
+  ctaSession: string;
+  ctaVerify: string;
+  ctaRevokeSession: string;
+  ctaRecheck: string;
+  ctaFutureSession: string;
+  ctaKillSwitch: string;
+  ctaRecheckFuture: string;
+  ctaRestart: string;
+  /** Note shown after each phase completes, or the verification result line. */
+  provisionNote: string;
+  mandateNote: string;
+  sessionNote: string;
+  verifyOk: string;
+  /** `Session JTI {jti} added to the revocation store` */
+  revokeSessionNote: string;
+  recheckFail: string;
+  futureSessionWarn: string;
+  /** `Mandate JTI {jti} enters the same store; verifiers check every JTI in the chain` */
+  killSwitchNote: string;
+  mandateDeadOk: string;
+  /** Section headings for the artifact cards. */
+  provisionTitle: string;
+  mandateTitle: string;
+  chainTitle: string;
+  sessionTitle: string;
+  futureSessionTitle: string;
+  labels: {
+    hostHandle: string;
+    agentSubHandle: string;
+    handleId: string;
+    audiences: string;
+    scopes: string;
+    maxSessionTtl: string;
+    subNamePatterns: string;
+    handleAttestationJti: string;
+    subAttestationJti: string;
+    /** `SubHandle attestation TTL` (value is `{seconds}s`) */
+    subAttestationTtl: string;
+    chainRoot: string;
+    chainHandle: string;
+    chainSub: string;
+    showToken: string;
+    hideToken: string;
+    sessionJti: string;
+    sessionAudience: string;
+    sessionScopes: string;
+    sessionTtl: string;
+    verification: string;
   };
   footerRoot: string;
 }
