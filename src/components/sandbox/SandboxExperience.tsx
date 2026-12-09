@@ -91,11 +91,14 @@ export default function SandboxExperience({ copy }: { copy: SandboxCopy }) {
         onIdentityReady={handleIdentityReady}
       />
 
-      {/* Scenario stage + operation log, side by side on desktop. */}
+      {/* Scenario stage, then the Crypto Operation Log above the "no mocks"
+          hint — in every scenario. The log used to sit in a right-hand
+          column beside the stage; it now leads the hint so the reader meets
+          the live protocol output before the disclaimer. */}
       <div id="sandbox-scenario" className="flex scroll-mt-24 flex-col gap-6">
         {session ? (
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="flex flex-col gap-4 lg:col-span-2">
+            <div className="flex flex-col gap-4 lg:col-span-3">
               {activeScenario === 'human' && (
                 <ScenarioHuman
                   identity={session.identity}
@@ -131,11 +134,13 @@ export default function SandboxExperience({ copy }: { copy: SandboxCopy }) {
                 />
               )}
             </div>
-            <Logger
-              scenario={activeScenario ?? 'seed'}
-              title={copy.log.title}
-              emptyText={copy.log.empty}
-            />
+            <div className="lg:col-span-3">
+              <Logger
+                scenario={activeScenario ?? 'seed'}
+                title={copy.log.title}
+                emptyText={copy.log.empty}
+              />
+            </div>
             <div className="flex items-center gap-2 text-xs text-foreground-subtle lg:col-span-3">
               <ChevronRight size={14} />
               <span>{copy.tabs.hint}</span>
